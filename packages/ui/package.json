@@ -21,6 +21,6 @@
     "sass": "^1.108.2"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3"
+    "@types/react": "^19.3.4"
   }
 }
