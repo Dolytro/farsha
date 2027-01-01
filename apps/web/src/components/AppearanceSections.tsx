@@ -5,6 +5,7 @@ import { paintColor, type DesignNode, type Effect, type LineEnd, type Paint, typ
 import { HexInput } from "./HexInput";
 import { VariableButton, VariableChip } from "./VariableMenu";
 import { Select } from "./Select";
+import { formatDashPattern, parseDashPattern } from "../dash-pattern";
 
 const LINE_END_LABEL: Record<LineEnd, string> = { NONE: "none", ARROW_LINES: "line arrow", ARROW_FILLED: "triangle arrow", CIRCLE: "circle", SQUARE: "square", DIAMOND: "diamond" };
 
@@ -221,6 +222,26 @@ export function StrokeSection({ doc, node }: { doc: DesignDoc; node: DesignNode 
               onChange={(e) => doc.setStyle(node.id, { strokeDash: [node.strokeDash?.[0] ?? 0, Math.max(0, Number(e.target.value))] })}
             />
           </label>
+          {(node.strokeDash?.length ?? 0) > 0 && (
+            <label className="field" style={{ gridColumn: "1 / -1" }} title="Full dash pattern: dash, gap, dash, gap ... (up to 8 numbers)">
+              <span className="field__label">Pattern</span>
+              <input
+                key={formatDashPattern(node.strokeDash)}
+                className="field__input"
+                aria-label="Dash pattern"
+                defaultValue={formatDashPattern(node.strokeDash)}
+                onBlur={(e) => {
+                  const next = parseDashPattern(e.target.value);
+                  if (next === null) e.target.value = formatDashPattern(node.strokeDash);
+                  else if (formatDashPattern(next) !== formatDashPattern(node.strokeDash)) doc.setStyle(node.id, { strokeDash: next });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") { e.currentTarget.value = formatDashPattern(node.strokeDash); e.currentTarget.blur(); }
+                }}
+              />
+            </label>
+          )}
           <Select className="field__select" aria-label="Stroke cap" title="Line cap" value={node.strokeCap ?? (node.type === "VECTOR" ? "ROUND" : "NONE")} onChange={(e) => doc.setStyle(node.id, { strokeCap: e.target.value as StrokeCap })}>
             <option value="NONE">Cap: none</option>
             <option value="ROUND">Cap: round</option>
