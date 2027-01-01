@@ -146,6 +146,8 @@ export function FillRow({ doc, nodeId, paint, setPaint, remove, bind, kinds }: {
             type="number"
             min={0}
             max={100}
+            title="Fill opacity (%)"
+            aria-label="Fill opacity (%)"
             value={Math.round(paint.opacity * 100)}
             onChange={(e) => setPaint({ ...paint, opacity: clamp01(Number(e.target.value) / 100) })}
           />
