@@ -106,7 +106,7 @@ Prototype v1 done: Prototype tab with On click → Navigate to a frame or Back, 
 | Feature | Status | Pri |
 |---|---|---|
 | Zoom in / out / 100% / fit / selection, pan, canvas-only zoom; ✅ the zoom percentage above the Design panel opens a menu (Zoom in, out, fit, selection, 50%, 100%, 200%) | ✅ | |
-| Zoom to next / previous frame (N / Shift+N) | ✅ | Home / End missing |
+| Zoom to next / previous frame (N / Shift+N) | ✅ | Home / End step to the previous / next frame |
 | Pixel grid (Shift+') and pixel preview (menu) | 🟡 | Pixel grid from 800% zoom (Shift+' or Actions). Missing: pixel preview |
 | Rulers (Shift+R) and guides, layout guides (Shift+G) (menu) | 🟡 | Rulers with selection range, drag out guides, move them, drop on a ruler to delete, layers snap to guides, guides are saved per page and undoable. Layout grids done: a Layout grid section on frames (columns, rows or a square grid with count, gutter, margin, size, colour, opacity, show / hide) and Shift+G shows or hides them; grids are not exported; ✅ layers snap to the column and row edges of the frame they sit in while moving and resizing (square grids too, unless the cells are tiny). ✅ typing an exact guide position (double-click a guide). ✅ View > Show / hide guides (Ctrl+;): hides the guide lines and their snapping but keeps the rulers; dragging a new guide out of a ruler shows them again; remembered in this browser. ✅ frame-level rulers (with a layer selected, the numbers count from the top left of the top-level frame it sits in; guides and their typed positions stay in page coordinates). Missing: a guide readout while dragging layers |
 | Outlines, mask outlines, frame outlines (menu) | ✅ | P3 (Ctrl+Shift+Y, View menu) |
@@ -192,7 +192,7 @@ Farsha had **no menu bar at all**; everything was a shortcut, a right-click or t
 | Edit | Find (Ctrl+F: layer names and text, Enter / Shift+Enter step through the matches, Match case), Find and replace (text layers) | ✅ |
 | Edit | Select all with… (same type, fill, stroke, font, effects, opacity, name) ✅, Set default properties and Reset (new rectangles, ellipses and frames start with the copied fill, stroke, corner radius and opacity; kept in the browser) ✅; Paste to replace under Ctrl+Shift+R (the browser reserves it; it stays Ctrl+Alt+Shift+V) ❌ | ◐ |
 | View | Zoom in / out / 100% / fit / selection, previous / next page, zoom to previous / next frame | ✅ |
-| View | Outlines (Ctrl+Shift+Y; Ctrl+Y stays Redo here) ✅; Panels (Alt+1 layers, Alt+2 properties) ✅; Home / End frame stepping, Switch to Draw ❌ | ◐ |
+| View | Outlines (Ctrl+Shift+Y; Ctrl+Y stays Redo here) ✅; Panels (Alt+1 layers, Alt+2 properties) ✅; Home / End frame stepping (Find previous / next frame) ✅; Switch to Draw ❌ | ◐ |
 | Object | Frame selection, Group, Ungroup, Use as mask, Add auto layout, Create component, Reset / Detach instance, Main component, order, Flip, Show / Hide, Lock / Unlock | ✅ |
 | Object | Ungroup with Ctrl+Backspace, Rotate 180° / 90° left / 90° right, Hide other layers, Collapse layers (Alt+L), Remove fill (Alt+/), Remove stroke (Shift+/), Swap fill and stroke (Shift+X), Remove interactions, Delete contents | ✅ |
 | Object | Wrap in new section (Ctrl+S), Convert to section / frame, Section tool (Shift+S): sections are bold-labelled folders on the canvas; frames inside them still count as screens | ✅ |
