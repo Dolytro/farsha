@@ -172,7 +172,7 @@ describe("convertMessage (synthetic scenes)", () => {
     expect(clips[0]!.props).toMatchObject({ rotation: 90, x: 75, y: 25, width: 100, height: 50 });
   });
 
-  it("flattens gradients and images to flat fills", () => {
+  it("keeps linear gradients and turns images into a grey placeholder", () => {
     const [r] = convertMessage(
       scene([
         {
@@ -182,15 +182,65 @@ describe("convertMessage (synthetic scenes)", () => {
           size: { x: 10, y: 10 },
           transform: id,
           fillPaints: [
-            { type: "GRADIENT_LINEAR", visible: true, opacity: 1, gradientStops: [{ color: { r: 0, g: 0, b: 1, a: 1 }, position: 0 }, { color: { r: 1, g: 0, b: 0, a: 1 }, position: 1 }] },
+            { type: "GRADIENT_LINEAR", visible: true, opacity: 1, gradientStops: [{ color: { r: 0, g: 0, b: 1, a: 1 }, position: 0 }, { color: { r: 1, g: 0, b: 0, a: 0.5 }, position: 1 }] },
             { type: "IMAGE", visible: true, opacity: 0.5 },
           ],
         },
       ]),
     );
     expect(r!.props.fills).toEqual([
-      { type: "SOLID", color: "#0000ff", opacity: 1 },
+      { type: "GRADIENT_LINEAR", stops: [{ position: 0, color: "#0000ff", opacity: 1 }, { position: 1, color: "#ff0000", opacity: 0.5 }], angle: 0, opacity: 1 },
       { type: "SOLID", color: "#d9d9d9", opacity: 0.5 },
+    ]);
+  });
+
+  it("reads the angle of a linear gradient and the centre of a radial one from the paint transform", () => {
+    const stops = [{ color: { r: 0, g: 0, b: 0, a: 1 }, position: 0 }, { color: { r: 1, g: 1, b: 1, a: 1 }, position: 1 }];
+    const [r] = convertMessage(
+      scene([
+        {
+          ...at([0, 1], "!"),
+          guid: g(1, 9),
+          type: "RECTANGLE",
+          size: { x: 10, y: 10 },
+          transform: id,
+          fillPaints: [
+            // top to bottom
+            { type: "GRADIENT_LINEAR", visible: true, opacity: 1, stops, transform: { m00: 0, m01: 1, m02: 0, m10: -1, m11: 0, m12: 1 } },
+            // a radial gradient whose middle sits at (0.25, 0.75)
+            { type: "GRADIENT_RADIAL", visible: true, opacity: 1, stops, transform: { m00: 1, m01: 0, m02: 0.25, m10: 0, m11: 1, m12: -0.25 } },
+          ],
+        },
+      ]),
+    );
+    const [linear, radial] = r!.props.fills as { angle: number; centerX?: number; centerY?: number }[];
+    expect(linear!.angle).toBe(90);
+    expect(radial).toMatchObject({ centerX: 0.25, centerY: 0.75 });
+  });
+
+  it("brings shadows and blurs across", () => {
+    const [r] = convertMessage(
+      scene([
+        {
+          ...at([0, 1], "!"),
+          guid: g(1, 10),
+          type: "RECTANGLE",
+          size: { x: 10, y: 10 },
+          transform: id,
+          effects: [
+            { type: "DROP_SHADOW", visible: true, color: { r: 0, g: 0, b: 0, a: 0.25 }, offset: { x: 2, y: 4 }, radius: 8, spread: 1 },
+            { type: "INNER_SHADOW", visible: false, color: { r: 1, g: 0, b: 0, a: 1 }, offset: { x: 0, y: 1 }, radius: 2 },
+            { type: "FOREGROUND_BLUR", visible: true, radius: 6 },
+            { type: "BACKGROUND_BLUR", visible: true, radius: 12 },
+          ],
+        },
+      ]),
+    );
+    expect(r!.props.effects).toEqual([
+      { type: "DROP_SHADOW", x: 2, y: 4, blur: 8, spread: 1, color: "#000000", opacity: 0.25, visible: true },
+      { type: "INNER_SHADOW", x: 0, y: 1, blur: 2, color: "#ff0000", opacity: 1, visible: false },
+      { type: "LAYER_BLUR", radius: 6, visible: true },
+      { type: "BACKGROUND_BLUR", radius: 12, visible: true },
     ]);
   });
 
