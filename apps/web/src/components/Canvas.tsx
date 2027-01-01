@@ -70,6 +70,9 @@ function vectorStart(tool: Tool): Record<string, unknown> {
   return { ...(tool === "star" ? starShape() : polygonShape()), ...startShapeParams(tool === "star" ? "STAR" : "POLYGON"), fills: grey, strokes: [], strokeWidth: 1 };
 }
 const ACCENT = "#0d99ff";
+/** Main components and instances are outlined in purple, like Figma. */
+const COMPONENT_ACCENT = "#9747ff";
+const accentOf = (n: DesignNode | undefined): string => (n && n.type === "FRAME" && (n.isComponent || n.componentId) ? COMPONENT_ACCENT : ACCENT);
 
 const solid = (color: string) => [{ type: "SOLID" as const, color, opacity: 1 }];
 const fillOf = (n: DesignNode) => {
@@ -1209,7 +1212,7 @@ export function Canvas() {
                 y={abs.y - (n.type === "FRAME" && n.isSection ? 8 : 6) / z}
                 fontSize={(n.type === "FRAME" && n.isSection ? 14 : 11) / z}
                 fontWeight={n.type === "FRAME" && n.isSection ? 700 : undefined}
-                fill={selection.includes(n.id) ? ACCENT : n.type === "FRAME" && n.isSection ? "#4b5563" : "#8c8c8c"}
+                fill={selection.includes(n.id) ? accentOf(n) : n.type === "FRAME" && n.isSection ? "#4b5563" : "#8c8c8c"}
               >
                 {n.flowStart ? "▶ " : ""}
                 {n.flowStart && n.type === "FRAME" && n.flowName?.trim() ? `${n.flowName.trim()} · ` : ""}
@@ -1286,7 +1289,7 @@ export function Canvas() {
             );
           })()}
 
-          {hoverBox && <rect x={hoverBox.x} y={hoverBox.y} width={hoverBox.width} height={hoverBox.height} fill="none" stroke={altDown ? RED : ACCENT} strokeWidth={sw * 1.5} pointerEvents="none" />}
+          {hoverBox && <rect x={hoverBox.x} y={hoverBox.y} width={hoverBox.width} height={hoverBox.height} fill="none" stroke={altDown ? RED : accentOf(hoverId ? doc.getNode(hoverId) : undefined)} strokeWidth={sw * 1.5} pointerEvents="none" />}
 
           {measurements.length > 0 && (
             <g pointerEvents="none">
@@ -1324,7 +1327,7 @@ export function Canvas() {
           {sel && !changing && (
             <g>
               <g transform={rotated && selNode ? `rotate(${selNode.rotation} ${sel.x + sel.width / 2} ${sel.y + sel.height / 2})` : undefined}>
-              <rect x={sel.x} y={sel.y} width={sel.width} height={sel.height} fill="none" stroke={ACCENT} strokeWidth={sw} pointerEvents="none" />
+              <rect x={sel.x} y={sel.y} width={sel.width} height={sel.height} fill="none" stroke={selection.length === 1 ? accentOf(selNode) : ACCENT} strokeWidth={sw} pointerEvents="none" />
               {(selection.length === 1 || multiTurnable) && !devMode && !viewer &&
                 // Invisible discs just outside the corners rotate the layer (Shift snaps to 15 degrees).
                 corners.map(({ c, x, y }) => (
