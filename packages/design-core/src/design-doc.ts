@@ -384,7 +384,10 @@ export class DesignDoc {
     const dst = this.nodes.get(dstId)!;
     const overridden = new Set((dst.get('overrides') as string[] | undefined) ?? []);
     const control = controlled.get((dst.get('mainId') as string | undefined) ?? '');
-    const skip = (key: string) => INSTANCE_KEYS.has(key) || overridden.has(key) || (root && ROOT_KEYS.has(key)) || key === control?.key;
+    // numbers and texts bound to a variable show the value in the instance's own mode, so they are not copied from the main
+    const bound = new Set<string>(Object.keys((src.get('varBindings') as Record<string, string> | null | undefined) ?? {}));
+    if (src.get('textVariableId')) bound.add('characters');
+    const skip = (key: string) => INSTANCE_KEYS.has(key) || overridden.has(key) || (root && ROOT_KEYS.has(key)) || key === control?.key || bound.has(key);
     let changed = false;
     if (control && dst.get(control.key) !== control.value) {
       dst.set(control.key, control.value);
@@ -392,7 +395,9 @@ export class DesignDoc {
     }
     for (const key of src.keys()) {
       if (skip(key)) continue;
-      const value = src.get(key);
+      const raw = src.get(key);
+      // paints bound to a variable show the value in the instance's own mode, so the two syncs agree
+      const value = key === 'fills' || key === 'strokes' ? this.resolvePaints(raw, dstId) ?? raw : raw;
       if (JSON.stringify(value) !== JSON.stringify(dst.get(key))) {
         dst.set(key, value);
         changed = true;
@@ -402,6 +407,17 @@ export class DesignDoc {
       if (skip(key) || src.has(key)) continue;
       dst.delete(key);
       changed = true;
+    }
+    if (bound.size) {
+      const before = JSON.stringify([...dst.entries()]);
+      this.applyBindings(dstId);
+      const textVar = dst.get('textVariableId') as string | undefined;
+      const v = textVar ? this.variableMap.get(textVar) : undefined;
+      if (v && v.kind === 'STRING') {
+        const text = this.resolveVariableValue(v, this.modeForVariable(dstId, v));
+        if (dst.get('characters') !== text) dst.set('characters', text);
+      }
+      if (JSON.stringify([...dst.entries()]) !== before) changed = true;
     }
     const srcKids = kids.get(srcId) ?? [];
     const dstKids = kids.get(dstId) ?? [];
