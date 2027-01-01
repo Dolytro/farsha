@@ -37,7 +37,7 @@ Sources: items marked (menu) were read from Figma's live editor menus (File, Edi
 | Copy as PNG (Ctrl+Shift+C); Dev Mode Ctrl+C copies CSS | ✅ | |
 | Copy as SVG / CSS / PNG from the right-click menu | ✅ | |
 | Paste SVG (shapes, text and paths become layers; no gradients or transforms beyond translate) | ✅ | |
-| Paste layers copied in Figma (frames, text, shapes, vectors; ✅ linear and radial gradient fills with their stops, angle and centre; ✅ drop and inner shadows, layer and background blur; no auto layout, components, images, angular / diamond gradients, gradient strokes) | 🟡 | Gradient and effect field names follow Figma's clipboard format but were only tested with built test data, not a real Figma paste |
+| Paste layers copied in Figma (frames, text, shapes, vectors; ✅ linear and radial gradient fills with their stops, angle and centre; ✅ drop and inner shadows, layer and background blur; ✅ stroke position, dash, caps and joins, single corner radii and the blend mode; no auto layout, components, images, angular / diamond gradients, gradient strokes) | 🟡 | Gradient and effect field names follow Figma's clipboard format but were only tested with built test data, not a real Figma paste |
 | Paste images from the clipboard, drag and drop image files (PNG / JPEG / WebP / GIF; stored inside the .farsha file) | ✅ | |
 | Image fills on shapes, crop, replace image | ✅ | P1 (Crop is Zoom and Move X / Y fields, no on-canvas handles) |
 | Select all (Ctrl+A) | ✅ | |

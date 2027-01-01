@@ -244,6 +244,32 @@ describe("convertMessage (synthetic scenes)", () => {
     ]);
   });
 
+  it("keeps stroke look, single corner radii and the blend mode", () => {
+    const [r] = convertMessage(
+      scene([
+        {
+          ...at([0, 1], "!"),
+          guid: g(1, 11),
+          type: "ROUNDED_RECTANGLE",
+          size: { x: 40, y: 40 },
+          transform: id,
+          strokePaints: [{ type: "SOLID", visible: true, opacity: 1, color: { r: 0, g: 0, b: 0, a: 1 } }],
+          strokeWeight: 2,
+          strokeAlign: "OUTSIDE",
+          strokeCap: "ROUND",
+          strokeJoin: "BEVEL",
+          dashPattern: [4, 2],
+          rectangleTopLeftCornerRadius: 8,
+          rectangleTopRightCornerRadius: 0,
+          rectangleBottomLeftCornerRadius: 0,
+          rectangleBottomRightCornerRadius: 16,
+          blendMode: "MULTIPLY",
+        },
+      ]),
+    );
+    expect(r!.props).toMatchObject({ strokeAlign: "OUTSIDE", strokeCap: "ROUND", strokeJoin: "BEVEL", strokeDash: [4, 2], cornerRadii: [8, 0, 16, 0], blendMode: "MULTIPLY" });
+  });
+
   it("decodes path command blobs", () => {
     const dv = new DataView(new ArrayBuffer(1 + 8 + 1 + 8 + 1));
     dv.setUint8(0, 1);
