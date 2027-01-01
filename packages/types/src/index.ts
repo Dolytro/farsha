@@ -1,4 +1,5 @@
 export type BlendMode =
+  | 'PASS_THROUGH'
   | 'NORMAL'
   | 'DARKEN'
   | 'MULTIPLY'
@@ -860,6 +861,14 @@ export function paintOpacity(p: Paint): number {
 export function cssBlendMode(mode: string | undefined): string | undefined {
   const known = ['DARKEN','MULTIPLY','COLOR_BURN','LIGHTEN','SCREEN','COLOR_DODGE','OVERLAY','SOFT_LIGHT','HARD_LIGHT','DIFFERENCE','EXCLUSION','HUE','SATURATION','COLOR','LUMINOSITY'];
   return mode && known.includes(mode) ? mode.toLowerCase().replace(/_/g, '-') : undefined;
+}
+
+/**
+ * Figma's "Pass through" is the default blend mode of groups and frames: what is inside blends with everything behind the group.
+ * Choosing Normal on a group or frame isolates it, so blend modes inside only see the group's own contents.
+ */
+export function isolatesBlend(n: { type: string; blendMode?: string }): boolean {
+  return (n.type === 'FRAME' || n.type === 'GROUP') && n.blendMode === 'NORMAL';
 }
 
 /** The paints that are shown (a paint is shown unless its `visible` is false). */

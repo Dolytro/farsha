@@ -11,7 +11,7 @@ import { PenLayer } from "./PenLayer";
 import { VectorEditLayer } from "./VectorEditLayer";
 import { gridRects, maskMarkup } from "@farsha/canvas-engine";
 import { useEffect, useRef, useState, type PointerEvent, type ReactElement } from "react";
-import { cssBlendMode, paintColor, type Box, type DesignNode, type NodeType } from "@farsha/types";
+import { cssBlendMode, isolatesBlend, paintColor, type Box, type DesignNode, type NodeType } from "@farsha/types";
 import { startShapeParams } from "../shape-params";
 import { groupBox, resizeGroup, rotateGroup, type GroupItem, type TurnItem } from "../multi-resize";
 import { snapBoxToPixels, snapMoveToPixels } from "../pixel-snap";
@@ -78,7 +78,8 @@ const fillOf = (n: DesignNode) => {
 };
 const blendStyle = (n: DesignNode) => {
   const m = cssBlendMode(n.blendMode);
-  return m ? { mixBlendMode: m as "multiply" } : undefined;
+  if (m) return { mixBlendMode: m as "multiply" };
+  return isolatesBlend(n) ? { isolation: "isolate" as const } : undefined;
 };
 const fxUrl = (n: DesignNode) => {
   const fx = effectsFilter(n);
