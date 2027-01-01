@@ -56,6 +56,11 @@ interface FigNode {
   strokePaints?: FigPaint[];
   strokeWeight?: number;
   stackMode?: string;
+  horizontalConstraint?: string;
+  verticalConstraint?: string;
+  stackChildPrimaryGrow?: number;
+  stackChildAlignSelf?: string;
+  stackPositioning?: string;
   stackSpacing?: number;
   stackCounterSpacing?: number;
   stackHorizontalPadding?: number;
@@ -305,6 +310,25 @@ export function autoLayoutOf(n: FigNode): Record<string, unknown> | null {
   };
 }
 
+const CONSTRAINTS = new Set(["MIN", "MAX", "CENTER", "STRETCH", "SCALE"]);
+
+/** Constraints, and how a child sits in its parent's auto layout (fill container, ignore auto layout). `parentLayout` is the parent's direction. */
+export function childLook(n: FigNode, parentLayout: string | undefined): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (n.horizontalConstraint && CONSTRAINTS.has(n.horizontalConstraint) && n.horizontalConstraint !== "MIN") out.constraintH = n.horizontalConstraint;
+  if (n.verticalConstraint && CONSTRAINTS.has(n.verticalConstraint) && n.verticalConstraint !== "MIN") out.constraintV = n.verticalConstraint;
+  if (parentLayout === "HORIZONTAL" || parentLayout === "VERTICAL") {
+    if (n.stackPositioning === "ABSOLUTE") out.layoutPositioning = "ABSOLUTE";
+    else {
+      const main = parentLayout === "HORIZONTAL" ? "layoutSizingH" : "layoutSizingV";
+      const cross = parentLayout === "HORIZONTAL" ? "layoutSizingV" : "layoutSizingH";
+      if ((n.stackChildPrimaryGrow ?? 0) > 0) out[main] = "FILL";
+      if (n.stackChildAlignSelf === "STRETCH") out[cross] = "FILL";
+    }
+  }
+  return out;
+}
+
 const ALIGN: Record<string, string> = { INSIDE: "INSIDE", CENTER: "CENTER", OUTSIDE: "OUTSIDE" };
 const CAP: Record<string, string> = { NONE: "NONE", ROUND: "ROUND", SQUARE: "SQUARE" };
 const JOIN: Record<string, string> = { MITER: "MITER", BEVEL: "BEVEL", ROUND: "ROUND" };
@@ -326,17 +350,17 @@ function cornerRadius(n: FigNode): number {
   return Math.max(n.rectangleTopLeftCornerRadius ?? 0, n.rectangleTopRightCornerRadius ?? 0, n.rectangleBottomLeftCornerRadius ?? 0, n.rectangleBottomRightCornerRadius ?? 0);
 }
 
-function convertNode(n: FigNode, kids: Map<string, FigNode[]>, blobs: Blobs): ClipNode | null {
+function convertNode(n: FigNode, kids: Map<string, FigNode[]>, blobs: Blobs, parentLayout?: string): ClipNode | null {
   if (n.visible === false) return null;
   const g = geometry(n);
   const fills = paints(n.fillPaints, true);
   const flatFills = paints(n.fillPaints) as Solid[];
   const strokes = paints(n.strokePaints) as Solid[];
   const fx = effectsOf(n.effects);
-  const base = { name: n.name ?? n.type, ...g, opacity: n.opacity ?? 1, ...(fx.length ? { effects: fx } : {}), ...(n.blendMode && BLEND.has(n.blendMode) ? { blendMode: n.blendMode } : {}) };
+  const base = { name: n.name ?? n.type, ...g, opacity: n.opacity ?? 1, ...childLook(n, parentLayout), ...(fx.length ? { effects: fx } : {}), ...(n.blendMode && BLEND.has(n.blendMode) ? { blendMode: n.blendMode } : {}) };
   const paint = { fills, strokes, strokeWidth: n.strokeWeight ?? 1, ...(strokes.length ? strokeLook(n) : {}) };
   const radii = cornerRadii(n);
-  const children = () => (kids.get(key(n.guid)) ?? []).map((c) => convertNode(c, kids, blobs)).filter((c): c is ClipNode => c !== null);
+  const children = () => (kids.get(key(n.guid)) ?? []).map((c) => convertNode(c, kids, blobs, n.stackMode)).filter((c): c is ClipNode => c !== null);
 
   if (CONTAINERS.has(n.type)) {
     return { type: "FRAME", props: { ...base, ...paint, cornerRadius: cornerRadius(n), ...(radii ? { cornerRadii: radii } : {}), ...(autoLayoutOf(n) ?? {}), clipsContent: !n.frameMaskDisabled }, children: children() };
