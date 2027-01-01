@@ -97,7 +97,7 @@ Prototype v1 done: Prototype tab with On click → Navigate to a frame or Back, 
 | Copy CSS / HTML / React / Tailwind | ✅ |
 | Alt-hover distances | ✅ |
 | Asset export (SVG / PNG / JPG) from inspect | ✅ | Export section at the bottom of the Dev panel (same scales and formats as Design) |
-| Ready-for-dev status, annotations, compare changes | ❌ |
+| Ready-for-dev status, annotations, compare changes | ✅ | Status (Ready for dev / Completed) and an annotation box in the Dev panel; Compare in Version history lists the layers added, removed and changed since a version (jump to a layer). Missing: a visual side-by-side compare |
 | iOS / Android snippets, variables in code | ✅ (SwiftUI, UIKit, Compose, Android XML, Flutter tabs; `var(--name)` for colour and number variables). Code Connect ❌ |
 | Spacing and padding visualization (box model) | ✅ | Box model in the Dev panel; ✅ on the canvas in Dev Mode, an auto layout frame you select shows its padding as green bands and the gaps between children as red bands, each with its value (not shown for turned frames; gaps are measured between neighbours, so space-between and wrap show real distances) |
 
