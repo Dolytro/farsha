@@ -55,6 +55,20 @@ interface FigNode {
   effects?: FigEffect[];
   strokePaints?: FigPaint[];
   strokeWeight?: number;
+  stackMode?: string;
+  stackSpacing?: number;
+  stackCounterSpacing?: number;
+  stackHorizontalPadding?: number;
+  stackVerticalPadding?: number;
+  stackPaddingLeft?: number;
+  stackPaddingRight?: number;
+  stackPaddingTop?: number;
+  stackPaddingBottom?: number;
+  stackPrimaryAlignItems?: string;
+  stackCounterAlignItems?: string;
+  stackPrimarySizing?: string;
+  stackCounterSizing?: string;
+  stackWrap?: boolean;
   strokeAlign?: string;
   strokeCap?: string;
   strokeJoin?: string;
@@ -262,6 +276,30 @@ export function cornerRadii(n: FigNode): [number, number, number, number] | null
   return r.every((v) => v === r[0]) ? null : r;
 }
 
+const PRIMARY: Record<string, string> = { MIN: "MIN", CENTER: "CENTER", MAX: "MAX", SPACE_BETWEEN: "SPACE_BETWEEN" };
+const COUNTER: Record<string, string> = { MIN: "MIN", CENTER: "CENTER", MAX: "MAX", BASELINE: "BASELINE" };
+
+/** Auto layout of a Figma frame in Farsha's names; null for a frame without it. Sizes a frame "resizes to fit" hug their content. */
+export function autoLayoutOf(n: FigNode): Record<string, unknown> | null {
+  if (n.stackMode !== "HORIZONTAL" && n.stackMode !== "VERTICAL") return null;
+  const num = (v: number | undefined) => round(Math.max(0, Number.isFinite(v) ? (v as number) : 0));
+  const h = n.stackHorizontalPadding;
+  const v = n.stackVerticalPadding;
+  return {
+    layoutMode: n.stackMode,
+    itemSpacing: num(n.stackSpacing),
+    paddingLeft: num(n.stackPaddingLeft ?? h),
+    paddingRight: num(n.stackPaddingRight ?? h),
+    paddingTop: num(n.stackPaddingTop ?? v),
+    paddingBottom: num(n.stackPaddingBottom ?? v),
+    primaryAxisAlign: PRIMARY[n.stackPrimaryAlignItems ?? "MIN"] ?? "MIN",
+    counterAxisAlign: COUNTER[n.stackCounterAlignItems ?? "MIN"] ?? "MIN",
+    primarySizing: n.stackPrimarySizing?.startsWith("RESIZE_TO_FIT") ? "HUG" : "FIXED",
+    counterSizing: n.stackCounterSizing?.startsWith("RESIZE_TO_FIT") ? "HUG" : "FIXED",
+    ...(n.stackWrap ? { layoutWrap: true, counterSpacing: num(n.stackCounterSpacing) } : {}),
+  };
+}
+
 const ALIGN: Record<string, string> = { INSIDE: "INSIDE", CENTER: "CENTER", OUTSIDE: "OUTSIDE" };
 const CAP: Record<string, string> = { NONE: "NONE", ROUND: "ROUND", SQUARE: "SQUARE" };
 const JOIN: Record<string, string> = { MITER: "MITER", BEVEL: "BEVEL", ROUND: "ROUND" };
@@ -296,7 +334,7 @@ function convertNode(n: FigNode, kids: Map<string, FigNode[]>, blobs: Blobs): Cl
   const children = () => (kids.get(key(n.guid)) ?? []).map((c) => convertNode(c, kids, blobs)).filter((c): c is ClipNode => c !== null);
 
   if (CONTAINERS.has(n.type)) {
-    return { type: "FRAME", props: { ...base, ...paint, cornerRadius: cornerRadius(n), ...(radii ? { cornerRadii: radii } : {}), clipsContent: !n.frameMaskDisabled }, children: children() };
+    return { type: "FRAME", props: { ...base, ...paint, cornerRadius: cornerRadius(n), ...(radii ? { cornerRadii: radii } : {}), ...(autoLayoutOf(n) ?? {}), clipsContent: !n.frameMaskDisabled }, children: children() };
   }
   switch (n.type) {
     case "GROUP":

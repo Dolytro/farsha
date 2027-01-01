@@ -349,4 +349,12 @@ describe("pasted colours", () => {
     expect(n.fills[0]).toMatchObject({ type: "GRADIENT_LINEAR", angle: 90 });
     expect(n.effects[0]).toMatchObject({ type: "DROP_SHADOW", blur: 8 });
   });
+
+  it("lays out a pasted auto layout frame", () => {
+    const { doc, page } = setup();
+    const box = (name: string) => ({ type: "RECTANGLE" as const, props: { name, x: 0, y: 0, width: 20, height: 20 }, children: [] });
+    const [id] = pasteClips(doc, [{ type: "FRAME" as const, props: { name: "Row", x: 0, y: 0, width: 100, height: 40, layoutMode: "HORIZONTAL", itemSpacing: 10, paddingLeft: 5, paddingRight: 5, paddingTop: 5, paddingBottom: 5, primaryAxisAlign: "MIN", counterAxisAlign: "MIN", primarySizing: "FIXED", counterSizing: "FIXED" }, children: [box("A"), box("B")] }], page, 100, 100);
+    const kids = doc.getNode(id!) && doc.children(id!);
+    expect(kids!.map((k) => Math.round(k.x))).toEqual([5, 35]);
+  });
 });
