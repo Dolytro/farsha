@@ -191,29 +191,32 @@ export class DesignDoc {
     return out;
   }
 
+  /** The paints with variable-bound solid colours set to the value in the layer's mode (a deleted variable loses its binding); null when nothing changes. */
+  private resolvePaints(paints: unknown, nodeId: string): Paint[] | null {
+    if (!Array.isArray(paints)) return null;
+    let changed = false;
+    const next = (paints as Paint[]).map((p) => {
+      if (p.type !== 'SOLID' || !p.variableId) return p;
+      const v = this.variableMap.get(p.variableId);
+      if (!v) {
+        changed = true;
+        const { variableId: _gone, ...rest } = p;
+        return rest;
+      }
+      const color = this.resolveVariableValue(v, this.modeForVariable(nodeId, v)) || p.color;
+      if (color === p.color) return p;
+      changed = true;
+      return { ...p, color };
+    });
+    return changed ? next : null;
+  }
+
   /** Paints bound to a colour variable take its value in the active mode; a deleted variable just leaves the colour as it was. */
   private syncVariables(): void {
     if (!this.variableMap.size && ![...this.nodes.values()].some((m) => this.hasBoundPaint(m) || !!m.get('textVariableId') || !!m.get('varBindings'))) return;
     this.syncing = true;
     try {
-      const resolve = (paints: unknown, nodeId: string): Paint[] | null => {
-        if (!Array.isArray(paints)) return null;
-        let changed = false;
-        const next = (paints as Paint[]).map((p) => {
-          if (p.type !== 'SOLID' || !p.variableId) return p;
-          const v = this.variableMap.get(p.variableId);
-          if (!v) {
-            changed = true;
-            const { variableId: _gone, ...rest } = p;
-            return rest;
-          }
-          const color = this.resolveVariableValue(v, this.modeForVariable(nodeId, v)) || p.color;
-          if (color === p.color) return p;
-          changed = true;
-          return { ...p, color };
-        });
-        return changed ? next : null;
-      };
+      const resolve = (paints: unknown, nodeId: string) => this.resolvePaints(paints, nodeId);
       this.transact(() => {
         for (const map of this.nodes.values()) {
           const nodeId = map.get('id') as string;
@@ -278,7 +281,11 @@ export class DesignDoc {
           if (styleId) {
             const style = this.styles.get(styleId);
             if (!style) map.delete('fillStyleId');
-            else if (JSON.stringify(map.get('fills')) !== JSON.stringify(style.paints)) map.set('fills', style.paints);
+            else {
+              // a style that holds a variable follows it in this layer's mode, so the two syncs agree
+              const paints = this.resolvePaints(style.paints, map.get('id') as string) ?? style.paints;
+              if (JSON.stringify(map.get('fills')) !== JSON.stringify(paints)) map.set('fills', paints);
+            }
           }
           const effectStyleId = map.get('effectStyleId') as string | undefined;
           if (effectStyleId) {
@@ -292,7 +299,7 @@ export class DesignDoc {
             if (!style) map.delete('strokeStyleId');
             else {
               for (const key of STROKE_STYLE_KEYS) {
-                const want = style[key];
+                const want = key === 'strokes' ? this.resolvePaints(style.strokes, map.get('id') as string) ?? style.strokes : style[key];
                 if (JSON.stringify(map.get(key)) !== JSON.stringify(want)) {
                   if (want === undefined) map.delete(key);
                   else map.set(key, want);

@@ -214,3 +214,43 @@ describe('stroke styles', () => {
     expect((doc.getNode(a) as unknown as { strokeWidth: number }).strokeWidth).toBe(2);
   });
 });
+
+describe('colour styles that hold a variable', () => {
+  const fillOf = (doc: DesignDoc, id: string) => (doc.getNode(id) as unknown as { fills: { color: string; variableId?: string }[] }).fills[0]!;
+
+  it('a layer using the style follows the variable when the mode changes and when the variable changes', () => {
+    const { doc, a, b } = setup();
+    const v = doc.createColorVariable('Bg', '#ffffff');
+    const dark = doc.addMode('Dark');
+    doc.updateColorVariable(v, { modeId: dark, color: '#111111' });
+    doc.bindPaintVariable(a, 'fills', 0, v);
+    const style = doc.createFillStyle('Surface', (doc.getNode(a) as unknown as { fills: Paint[] }).fills);
+    doc.applyFillStyle(b, style);
+    expect(fillOf(doc, b)).toMatchObject({ color: '#ffffff', variableId: v });
+    doc.setActiveMode(dark);
+    expect(fillOf(doc, b).color).toBe('#111111');
+    doc.updateColorVariable(v, { modeId: dark, color: '#222222' });
+    expect(fillOf(doc, b).color).toBe('#222222');
+    doc.setActiveMode('default');
+    expect(fillOf(doc, b).color).toBe('#ffffff');
+  });
+});
+
+describe('stroke styles that hold a variable', () => {
+  it('a layer using the style follows the variable when the mode changes, and a deleted variable does not loop', () => {
+    const { doc, a, b } = setup();
+    const v = doc.createColorVariable('Line', '#ffffff');
+    const dark = doc.addMode('Dark');
+    doc.updateColorVariable(v, { modeId: dark, color: '#111111' });
+    doc.setStyle(a, { strokes: [{ type: 'SOLID', color: '#ffffff', opacity: 1 }] });
+    doc.bindPaintVariable(a, 'strokes', 0, v);
+    const style = doc.createStrokeStyleFrom('Line', a);
+    doc.applyStrokeStyle(b, style);
+    const strokeOf = () => (doc.getNode(b) as unknown as { strokes: { color: string; variableId?: string }[] }).strokes[0]!;
+    expect(strokeOf()).toMatchObject({ color: '#ffffff', variableId: v });
+    doc.setActiveMode(dark);
+    expect(strokeOf().color).toBe('#111111');
+    doc.deleteColorVariable(v);
+    expect(strokeOf().variableId).toBeUndefined();
+  });
+});
