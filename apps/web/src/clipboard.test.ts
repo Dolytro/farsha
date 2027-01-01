@@ -340,4 +340,13 @@ describe("pasted colours", () => {
     expect(pasteColor(doc, [rect, page], "#00ff00")).toBe(0);
     expect(pasteColor(doc, [frame], "#00ff00")).toBe(1);
   });
+
+  it("keeps the gradient fills and effects of pasted layers", () => {
+    const { doc, page } = setup();
+    const stops = [{ position: 0, color: "#000000", opacity: 1 }, { position: 1, color: "#ffffff", opacity: 1 }];
+    const [id] = pasteClips(doc, [{ type: "RECTANGLE" as const, props: { name: "G", x: 0, y: 0, width: 40, height: 40, fills: [{ type: "GRADIENT_LINEAR", stops, angle: 90, opacity: 1 }], effects: [{ type: "DROP_SHADOW", x: 0, y: 4, blur: 8, color: "#000000", opacity: 0.25, visible: true }] }, children: [] }], page, 100, 100);
+    const n = doc.getNode(id!) as unknown as { fills: { type: string; angle: number }[]; effects: { type: string; blur: number }[] };
+    expect(n.fills[0]).toMatchObject({ type: "GRADIENT_LINEAR", angle: 90 });
+    expect(n.effects[0]).toMatchObject({ type: "DROP_SHADOW", blur: 8 });
+  });
 });

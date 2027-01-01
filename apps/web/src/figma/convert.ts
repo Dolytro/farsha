@@ -3,9 +3,10 @@ import type { ClipNode } from "../clipboard";
 /**
  * Figma "NODE_CHANGES" message (decoded Kiwi) -> Farsha layers.
  * Supported: frames, groups, rectangles, ellipses, text, and vector shapes (as VECTOR layers).
- * Not supported yet, so they degrade: auto layout (positions are already computed, so layouts still
- * look right), components / instances (become frames), images (grey placeholder), gradients (first
- * stop as a flat colour), effects (dropped).
+ * Gradients (linear and radial, with their stops, angle and centre) and effects (drop and inner shadows,
+ * layer and background blur) come across too. Not supported yet, so they degrade: auto layout (positions
+ * are already computed, so layouts still look right), components / instances (become frames), images
+ * (grey placeholder), angular and diamond gradients (first stop as a flat colour), strokes that are gradients.
  */
 
 interface Guid {
@@ -26,6 +27,19 @@ interface FigPaint {
   opacity?: number;
   visible?: boolean;
   gradientStops?: { color: Rgba; position: number }[];
+  stops?: { color: Rgba; position: number }[];
+  /** Maps the layer (0..1 on both axes) onto the gradient, whose line runs from (0, 0.5) to (1, 0.5). */
+  transform?: { m00: number; m01: number; m02: number; m10: number; m11: number; m12: number };
+}
+
+interface FigEffect {
+  type?: string;
+  visible?: boolean;
+  color?: Rgba;
+  offset?: { x: number; y: number };
+  radius?: number;
+  spread?: number;
+  showShadowBehindNode?: boolean;
 }
 
 interface FigNode {
@@ -38,6 +52,7 @@ interface FigNode {
   size?: { x: number; y: number };
   transform?: { m00: number; m01: number; m02: number; m10: number; m11: number; m12: number };
   fillPaints?: FigPaint[];
+  effects?: FigEffect[];
   strokePaints?: FigPaint[];
   strokeWeight?: number;
   cornerRadius?: number;
@@ -63,17 +78,70 @@ const hex2 = (n: number) => Math.max(0, Math.min(255, Math.round(n * 255))).toSt
 const toHex = (c: Rgba) => `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`;
 const round = (n: number) => Math.round(n * 100) / 100;
 
-type Paint = { type: "SOLID"; color: string; opacity: number };
+type Solid = { type: "SOLID"; color: string; opacity: number };
+type Gradient = { type: "GRADIENT_LINEAR" | "GRADIENT_RADIAL"; stops: { position: number; color: string; opacity: number }[]; angle: number; centerX?: number; centerY?: number; opacity: number };
+type Paint = Solid | Gradient;
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Where a point of the gradient's own space lies on the layer (the inverse of the paint's transform). */
+function gradientPoint(t: NonNullable<FigPaint["transform"]>, x: number, y: number): { x: number; y: number } | null {
+  const det = t.m00 * t.m11 - t.m01 * t.m10;
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-9) return null;
+  const dx = x - t.m02;
+  const dy = y - t.m12;
+  return { x: (t.m11 * dx - t.m01 * dy) / det, y: (-t.m10 * dx + t.m00 * dy) / det };
+}
+
+function gradient(p: FigPaint): Gradient | null {
+  const list = p.gradientStops ?? p.stops;
+  if (!list || list.length < 2) return null;
+  const stops = list.map((s) => ({ position: round(clamp01(s.position)), color: toHex(s.color), opacity: round(s.color.a) }));
+  const t = p.transform;
+  if (p.type === "GRADIENT_RADIAL") {
+    const c = t ? gradientPoint(t, 0.5, 0.5) : null;
+    return { type: "GRADIENT_RADIAL", stops, angle: 0, opacity: p.opacity ?? 1, ...(c && (Math.abs(c.x - 0.5) > 0.005 || Math.abs(c.y - 0.5) > 0.005) ? { centerX: round(clamp01(c.x)), centerY: round(clamp01(c.y)) } : {}) };
+  }
+  const a = t ? gradientPoint(t, 0, 0.5) : null;
+  const b = t ? gradientPoint(t, 1, 0.5) : null;
+  const angle = a && b ? (((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI) % 360 + 360) % 360 : 0;
+  return { type: "GRADIENT_LINEAR", stops, angle: round(angle), opacity: p.opacity ?? 1 };
+}
+
+/** Figma effects -> Farsha effects (shadows and blurs; anything else is left out). */
+export function effectsOf(list: FigEffect[] | undefined): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  for (const e of list ?? []) {
+    const visible = e.visible !== false;
+    if ((e.type === "DROP_SHADOW" || e.type === "INNER_SHADOW") && e.color) {
+      out.push({
+        type: e.type,
+        x: round(e.offset?.x ?? 0),
+        y: round(e.offset?.y ?? 0),
+        blur: round(Math.max(0, e.radius ?? 0)),
+        ...(e.spread ? { spread: round(e.spread) } : {}),
+        ...(e.type === "DROP_SHADOW" && e.showShadowBehindNode === false ? { showBehind: false } : {}),
+        color: toHex(e.color),
+        opacity: round(e.color.a),
+        visible,
+      });
+    } else if (e.type === "FOREGROUND_BLUR") out.push({ type: "LAYER_BLUR", radius: round(Math.max(0, e.radius ?? 0)), visible });
+    else if (e.type === "BACKGROUND_BLUR") out.push({ type: "BACKGROUND_BLUR", radius: round(Math.max(0, e.radius ?? 0)), visible });
+  }
+  return out;
+}
 
 /** Figma paints -> flat solid paints (gradients use their first stop, images a grey placeholder). */
-function paints(list: FigPaint[] | undefined): Paint[] {
+function paints(list: FigPaint[] | undefined, gradients = false): Paint[] {
   const out: Paint[] = [];
   for (const p of list ?? []) {
     if (p.visible === false) continue;
     const alpha = p.opacity ?? 1;
-    if (p.type === "SOLID" && p.color) out.push({ type: "SOLID", color: toHex(p.color), opacity: round(alpha * p.color.a) });
-    else if (p.type?.startsWith("GRADIENT") && p.gradientStops?.[0]) {
-      const s = p.gradientStops[0].color;
+    const g = gradients && (p.type === "GRADIENT_LINEAR" || p.type === "GRADIENT_RADIAL") ? gradient(p) : null;
+    if (g) out.push(g);
+    else if (p.type === "SOLID" && p.color) out.push({ type: "SOLID", color: toHex(p.color), opacity: round(alpha * p.color.a) });
+    else if (p.type?.startsWith("GRADIENT") && (p.gradientStops ?? p.stops)?.[0]) {
+      const s = (p.gradientStops ?? p.stops)![0]!.color;
       out.push({ type: "SOLID", color: toHex(s), opacity: round(alpha * s.a) });
     } else if (p.type === "IMAGE") out.push({ type: "SOLID", color: "#d9d9d9", opacity: alpha });
   }
@@ -163,7 +231,7 @@ export function networkToPath(bytes: Uint8Array): string {
   return parts.join("");
 }
 
-function vectorMarkup(d: string, fill: Paint | undefined, stroke: Paint | undefined, strokeWidth: number): string {
+function vectorMarkup(d: string, fill: Solid | undefined, stroke: Solid | undefined, strokeWidth: number): string {
   const attrs = [
     `d="${d}"`,
     `fill="${fill ? fill.color : "none"}"`,
@@ -191,9 +259,11 @@ function cornerRadius(n: FigNode): number {
 function convertNode(n: FigNode, kids: Map<string, FigNode[]>, blobs: Blobs): ClipNode | null {
   if (n.visible === false) return null;
   const g = geometry(n);
-  const fills = paints(n.fillPaints);
-  const strokes = paints(n.strokePaints);
-  const base = { name: n.name ?? n.type, ...g, opacity: n.opacity ?? 1 };
+  const fills = paints(n.fillPaints, true);
+  const flatFills = paints(n.fillPaints) as Solid[];
+  const strokes = paints(n.strokePaints) as Solid[];
+  const fx = effectsOf(n.effects);
+  const base = { name: n.name ?? n.type, ...g, opacity: n.opacity ?? 1, ...(fx.length ? { effects: fx } : {}) };
   const paint = { fills, strokes, strokeWidth: n.strokeWeight ?? 1 };
   const children = () => (kids.get(key(n.guid)) ?? []).map((c) => convertNode(c, kids, blobs)).filter((c): c is ClipNode => c !== null);
 
@@ -236,7 +306,7 @@ function convertNode(n: FigNode, kids: Map<string, FigNode[]>, blobs: Blobs): Cl
     if (d) {
       return {
         type: "VECTOR",
-        props: { ...base, width: w, height: h, viewBox: `0 0 ${w} ${h}`, markup: vectorMarkup(d, fills[0], strokes[0], n.strokeWeight ?? 1) },
+        props: { ...base, width: w, height: h, viewBox: `0 0 ${w} ${h}`, markup: vectorMarkup(d, flatFills[0], strokes[0], n.strokeWeight ?? 1) },
         children: [],
       };
     }
