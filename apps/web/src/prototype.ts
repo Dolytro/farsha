@@ -60,6 +60,24 @@ export function interactionsIn(doc: DesignDoc, frameId: string, triggers: Intera
   return out;
 }
 
+/** The layers of a frame that stay in place while it scrolls (the outermost ones), with their boxes relative to the frame. */
+export function fixedLayersIn(doc: DesignDoc, frameId: string): { id: string; box: Box }[] {
+  const origin = doc.absoluteBox(frameId);
+  const frame = doc.getNode(frameId);
+  if (!origin || frame?.type !== "FRAME" || !frame.overflowScroll || frame.overflowScroll === "NONE") return [];
+  const out: { id: string; box: Box }[] = [];
+  const walk = (id: string) => {
+    for (const c of doc.children(id)) {
+      if (!c.visible) continue;
+      const abs = doc.absoluteBox(c.id);
+      if (c.fixedOnScroll && abs) out.push({ id: c.id, box: { x: abs.x - origin.x, y: abs.y - origin.y, width: abs.width, height: abs.height } });
+      else walk(c.id);
+    }
+  };
+  walk(frameId);
+  return out;
+}
+
 /** Clickable, hoverable and draggable areas inside a frame, relative to the frame; layers drawn later (on top) come last. */
 export function hotspotsIn(doc: DesignDoc, frameId: string): Hotspot[] {
   return interactionsIn(doc, frameId, ["ON_CLICK", "ON_HOVER", "ON_DRAG", "ON_MOUSE_ENTER", "ON_MOUSE_LEAVE", "ON_MOUSE_DOWN", "ON_MOUSE_UP"]);

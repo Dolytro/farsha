@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Easing, Interaction, OverlayPosition } from "@farsha/types";
 import { exportSvg } from "@farsha/canvas-engine";
 import { canvasMeasure } from "../text-layout";
-import { easingFn, flowsOf, followInteraction, hotspotsIn, layerBoxIn, mediaState, overlayTarget, safeUrl, stageLayout, videosIn, timedAndKeyIn, transitionAnimation } from "../prototype";
+import { easingFn, fixedLayersIn, flowsOf, followInteraction, hotspotsIn, layerBoxIn, mediaState, overlayTarget, safeUrl, stageLayout, videosIn, timedAndKeyIn, transitionAnimation } from "../prototype";
 import { frameAt, matchLayers, scratchCopy } from "../smart-animate";
 import { videoUrl } from "../video";
 import { useEditor } from "../store";
@@ -85,7 +85,10 @@ export function Presenter() {
     setTween(null);
   }, [start]);
 
-  const frame = useMemo(() => (start && current && doc.hasNode(current) ? exportSvg(doc, [current], { measure: canvasMeasure }) : null), [doc, current, start, modeTick]);
+  const fixed = useMemo(() => (start && current && doc.hasNode(current) ? fixedLayersIn(doc, current).map((f) => ({ ...f, picture: exportSvg(doc, [f.id], { measure: canvasMeasure }) })) : []), [doc, current, start, modeTick]);
+  const inFixed = (id: string) => fixed.some((f) => f.id === id || doc.isAncestor(f.id, id));
+  const fixedIds = useMemo(() => new Set(fixed.map((f) => f.id)), [fixed]);
+  const frame = useMemo(() => (start && current && doc.hasNode(current) ? exportSvg(doc, [current], { measure: canvasMeasure, ...(fixed.length ? { exclude: fixedIds } : {}) }) : null), [doc, current, start, modeTick, fixed, fixedIds]);
   const spots = useMemo(() => (start && current && doc.hasNode(current) ? hotspotsIn(doc, current) : []), [doc, current, start, modeTick]);
   const overlayFrame = useMemo(() => (start && overlay && doc.hasNode(overlay) ? exportSvg(doc, [overlay], { measure: canvasMeasure }) : null), [doc, overlay, start, modeTick]);
   const overlaySpots = useMemo(() => (start && overlay && doc.hasNode(overlay) ? hotspotsIn(doc, overlay) : []), [doc, overlay, start, modeTick]);
@@ -353,7 +356,7 @@ export function Presenter() {
               <video key={`video-${v.id}`} ref={(el) => { if (el) videoRefs.current.set(v.id, el); else videoRefs.current.delete(v.id); }} src={src} autoPlay muted loop playsInline controls style={{ position: "absolute", left: v.box.x * scale, top: v.box.y * scale, width: v.box.width * scale, height: v.box.height * scale, objectFit: "cover", background: "#000" }} />
             ) : null;
           })}
-          {spots.map((h, i) => (
+          {spots.filter((h) => !inFixed(h.id)).map((h, i) => (
             <div
               key={`${h.id}-${i}`}
               className={`presenter__hotspot${hints ? " presenter__hotspot--hint" : ""}`}
@@ -363,6 +366,25 @@ export function Presenter() {
           ))}
           </div>
           </div>
+          {fixed.length > 0 && (
+            <div className="presenter__fixed" style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }}>
+              {fixed.map((f) =>
+                f.picture ? (
+                  <div key={`fixed-${f.id}`} style={{ position: "absolute", left: f.box.x * scale, top: f.box.y * scale, width: f.box.width * scale, height: f.box.height * scale }}>
+                    <div className="presenter__frame" style={{ width: f.picture.width, height: f.picture.height, transform: `scale(${scale})` }} dangerouslySetInnerHTML={{ __html: f.picture.svg }} />
+                  </div>
+                ) : null,
+              )}
+              {spots.filter((h) => inFixed(h.id)).map((h, i) => (
+                <div
+                  key={`fixed-spot-${h.id}-${i}`}
+                  className={`presenter__hotspot${hints ? " presenter__hotspot--hint" : ""}`}
+                  style={{ left: h.box.x * scale, top: h.box.y * scale, width: h.box.width * scale, height: h.box.height * scale, pointerEvents: "auto" }}
+                  {...spotEvents(h.interaction, h.id)}
+                />
+              ))}
+            </div>
+          )}
           {overlayFrame && (
             <div className={`presenter__overlay presenter__overlay--${overlayCfg.position.toLowerCase()}`} style={{ background: overlayCfg.dim ? undefined : "transparent" }} onClick={() => overlayCfg.closeOnOutside && setOverlay(null)}>
               <div

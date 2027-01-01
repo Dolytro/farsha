@@ -466,6 +466,8 @@ export interface BaseNode {
   maxHeight?: number;
   /** Inside an auto layout frame: ABSOLUTE takes the layer out of the flow, so it stays where it is placed (Figma's "Ignore auto layout"). */
   layoutPositioning?: 'AUTO' | 'ABSOLUTE';
+  /** Prototype: the layer stays in place while the frame it sits in scrolls (Figma's Fixed position when scrolling). */
+  fixedOnScroll?: boolean;
   /** True for a mask layer: it is not drawn itself, and only shows through its shape the layers above it in the same parent. */
   isMask?: boolean;
   /** How a mask layer reveals the layers above it: ALPHA (default) by where its shape is, LUMINANCE by how light its own fills are. */
@@ -801,6 +803,7 @@ export interface StylePatch extends AutoLayoutProps {
   minHeight?: number | null;
   maxHeight?: number | null;
   layoutPositioning?: 'AUTO' | 'ABSOLUTE';
+  fixedOnScroll?: boolean | null;
   strokeDash?: number[];
   strokeCap?: StrokeCap;
   strokeJoin?: StrokeJoin;

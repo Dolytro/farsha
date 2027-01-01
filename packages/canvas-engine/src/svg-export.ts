@@ -51,6 +51,7 @@ function renderList(doc: DesignDoc, list: DesignNode[], clipIds: string[]): stri
 
 function render(doc: DesignDoc, n: DesignNode, clipIds: string[]): string {
   if (n.isMask) return "";
+  if (skipped.has(n.id)) return "";
   if (!n.visible) return "";
   const fx = effectsFilter(n);
   const body = renderBody(doc, n, clipIds);
@@ -163,8 +164,13 @@ function exportSlice(doc: DesignDoc, slice: DesignNode, bounds: Box, clipIds: st
  * Standalone SVG of the given layers, cropped to their bounding box (the same crop Figma uses for
  * "Copy as SVG" / SVG export). Layers whose ancestor is also listed are drawn once, inside that ancestor.
  */
-export function exportSvg(doc: DesignDoc, ids: string[], opts: { measure?: Measure; contentsOnly?: boolean } = {}): SvgExport | null {
+/** Layers the current export leaves out (set by `exportSvg`'s `exclude`). */
+let skipped: ReadonlySet<string> = new Set();
+
+/** `exclude`: layers (and what is inside them) to leave out of the picture, for instance layers a prototype keeps fixed while a frame scrolls. */
+export function exportSvg(doc: DesignDoc, ids: string[], opts: { measure?: Measure; contentsOnly?: boolean; exclude?: ReadonlySet<string> } = {}): SvgExport | null {
   measure = opts.measure ?? approxMeasure;
+  skipped = opts.exclude ?? new Set();
   const tops = ids.filter((id) => doc.hasNode(id) && !ids.some((o) => o !== id && doc.isAncestor(o, id)));
   const nodes = tops.map((id) => doc.getNode(id)).filter((n): n is DesignNode => !!n && n.type !== "PAGE" && n.type !== "DOCUMENT" && n.visible);
   const boxes = nodes.map((n) => doc.absoluteBox(n.id)).filter((b): b is Box => !!b);

@@ -87,7 +87,7 @@ Sources: items marked (menu) were read from Figma's live editor menus (File, Edi
 
 ## 5. Prototype
 
-Prototype v1 done: Prototype tab with On click → Navigate to a frame or Back, and a full-screen Present (button, Ctrl+Alt+Enter, Actions) where clicking linked layers navigates, Backspace / ← goes back, Esc exits. ✅ Since then: hover / drag / mouse / after-delay / key triggers; overlays (open, swap, close); scroll to; transitions incl. smart animate and dissolve / slide / move / push with easing; variable actions (set variable, conditional, set mode); interactive component change; media controls; flows with a start point; connector arrows on the canvas; device frames in Present. ✅ Overflow scrolling on frames. Missing: a prototype share link with its own settings, gamepad triggers, fixed (sticky) layers.
+Prototype v1 done: Prototype tab with On click → Navigate to a frame or Back, and a full-screen Present (button, Ctrl+Alt+Enter, Actions) where clicking linked layers navigates, Backspace / ← goes back, Esc exits. ✅ Since then: hover / drag / mouse / after-delay / key triggers; overlays (open, swap, close); scroll to; transitions incl. smart animate and dissolve / slide / move / push with easing; variable actions (set variable, conditional, set mode); interactive component change; media controls; flows with a start point; connector arrows on the canvas; device frames in Present. ✅ Overflow scrolling on frames. ✅ Fixed position when scrolling (Prototype tab, for a layer inside a scrolling frame). Missing: a prototype share link with its own settings, gamepad triggers, sticky layers.
 
 ## 6. Dev Mode
 
