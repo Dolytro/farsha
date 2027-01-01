@@ -61,6 +61,15 @@ describe("exportSvg", () => {
     expect(exportSvg(doc, [rect])!.svg).not.toContain("isolation");
   });
 
+  it("leaves out the layers it is told to exclude", () => {
+    const { doc, rect } = setup();
+    const frame = doc.createNode("FRAME", { parentId: doc.getNode(rect)!.parentId!, props: { name: "F", x: 0, y: 0, width: 80, height: 80 } });
+    const inside = doc.createNode("RECTANGLE", { parentId: frame, props: { name: "Bar", x: 0, y: 0, width: 80, height: 20, fills: [{ type: "SOLID", color: "#ff0000", opacity: 1 }] } });
+    expect(exportSvg(doc, [frame])!.svg).toContain("#ff0000");
+    expect(exportSvg(doc, [frame], { exclude: new Set([inside]) })!.svg).not.toContain("#ff0000");
+    expect(exportSvg(doc, [frame])!.svg).toContain("#ff0000"); // the next export is not affected
+  });
+
   it("exports blend modes and ignores unknown ones", () => {
     const { doc, rect } = setup();
     doc.setStyle(rect, { blendMode: "SOFT_LIGHT" });

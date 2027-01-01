@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DesignDoc } from "@farsha/design-core";
-import { conditionTarget, followInteraction, hotspotsIn, mediaState, prototypeFrames, startFrame, topFrameOf } from "./prototype";
+import { conditionTarget, fixedLayersIn, followInteraction, hotspotsIn, mediaState, prototypeFrames, startFrame, topFrameOf } from "./prototype";
 
 function setup() {
   const doc = new DesignDoc();
@@ -105,5 +105,22 @@ describe("conditionTarget with several conditions", () => {
     expect(conditionTarget(doc, { ...base, join: "OR", more: [{ variableId: n, op: "EQ", value: "10" }] })).toBe("yes");
     const many = { type: "CONDITIONAL" as const, variableId: n, op: "EQ" as const, value: "10", thenId: "yes", elseId: "no", join: "OR" as const, more: [...Array(5).fill({ variableId: n, op: "EQ", value: "0" }), { variableId: n, op: "EQ", value: "10" }] };
     expect(conditionTarget(doc, { ...many, join: "OR", variableId: "gone" })).toBe("no");
+  });
+});
+
+describe("fixed layers", () => {
+  it("lists the outermost fixed layers of a scrolling frame, relative to it", () => {
+    const doc = new DesignDoc();
+    const page = doc.pages()[0]!.id;
+    const frame = doc.createNode("FRAME", { parentId: page, props: { x: 100, y: 50, width: 300, height: 600 } });
+    const bar = doc.createNode("FRAME", { parentId: frame, props: { x: 0, y: 0, width: 300, height: 60 } });
+    const inner = doc.createNode("RECTANGLE", { parentId: bar, props: { x: 5, y: 5, width: 20, height: 20 } });
+    const body = doc.createNode("RECTANGLE", { parentId: frame, props: { x: 0, y: 70, width: 300, height: 900 } });
+    doc.setStyle(bar, { fixedOnScroll: true });
+    doc.setStyle(inner, { fixedOnScroll: true });
+    doc.setStyle(body, { fixedOnScroll: false as never });
+    expect(fixedLayersIn(doc, frame)).toEqual([]); // the frame does not scroll yet
+    doc.setStyle(frame, { overflowScroll: "VERTICAL" });
+    expect(fixedLayersIn(doc, frame)).toEqual([{ id: bar, box: { x: 0, y: 0, width: 300, height: 60 } }]);
   });
 });

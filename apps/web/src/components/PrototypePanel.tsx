@@ -1,3 +1,4 @@
+import type { DesignDoc } from "@farsha/design-core";
 import type { Easing, Interaction, InteractionAction, InteractionTrigger, MediaOp, OverlayPosition, TransitionType } from "@farsha/types";
 import { MAX_EXTRA_CONDITIONS, flowsOf, prototypeFrames, startFrame, topFrameOf } from "../prototype";
 import { useEditor } from "../store";
@@ -158,6 +159,14 @@ export function PrototypePanel() {
             <option value="HORIZONTAL">Horizontal scrolling</option>
             <option value="BOTH">Both</option>
           </Select>
+        </section>
+      )}
+      {node && node.type !== "PAGE" && scrollsInside(doc, node.id) && (
+        <section className="props__section">
+          <label className="props__check" title="The layer stays in place while the frame scrolls in Present">
+            <input type="checkbox" aria-label="Fixed position when scrolling" checked={!!node.fixedOnScroll} onChange={(e) => doc.setStyle(node.id, { fixedOnScroll: e.target.checked ? true : null })} />
+            Fixed position when scrolling
+          </label>
         </section>
       )}
       {!node || node.type === "PAGE" ? (
@@ -469,4 +478,13 @@ export function PrototypePanel() {
       )}
     </>
   );
+}
+
+/** Is the layer inside a frame that scrolls in a prototype (a layer can only stay fixed in one)? */
+function scrollsInside(doc: DesignDoc, id: string): boolean {
+  for (let p = doc.getNode(id)?.parentId; p; p = doc.getNode(p)?.parentId) {
+    const n = doc.getNode(p);
+    if (n?.type === "FRAME" && n.overflowScroll && n.overflowScroll !== "NONE") return true;
+  }
+  return false;
 }
