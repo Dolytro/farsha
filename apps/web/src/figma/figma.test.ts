@@ -304,6 +304,20 @@ describe("convertMessage (synthetic scenes)", () => {
     expect(t!.props).toMatchObject({ textAutoResize: "NONE", textVerticalAlign: "CENTER", textCase: "UPPER", textDecoration: "UNDERLINE", paragraphSpacing: 6, width: 120, height: 80 });
   });
 
+  it("keeps constraints and how a child sits in auto layout", () => {
+    const [f] = convertMessage(
+      scene([
+        { ...at([0, 1], "!"), guid: g(1, 15), type: "FRAME", size: { x: 200, y: 60 }, transform: id, stackMode: "HORIZONTAL" },
+        { ...at([1, 15], "!"), guid: g(1, 16), type: "RECTANGLE", size: { x: 10, y: 10 }, transform: id, stackChildPrimaryGrow: 1, stackChildAlignSelf: "STRETCH", horizontalConstraint: "STRETCH", verticalConstraint: "MIN" },
+        { ...at([1, 15], "\""), guid: g(1, 17), type: "RECTANGLE", size: { x: 10, y: 10 }, transform: id, stackPositioning: "ABSOLUTE", horizontalConstraint: "MAX", verticalConstraint: "CENTER" },
+      ]),
+    );
+    const [a, b] = f!.children;
+    expect(a!.props).toMatchObject({ layoutSizingH: "FILL", layoutSizingV: "FILL", constraintH: "STRETCH" });
+    expect(a!.props.constraintV).toBeUndefined();
+    expect(b!.props).toMatchObject({ layoutPositioning: "ABSOLUTE", constraintH: "MAX", constraintV: "CENTER" });
+  });
+
   it("decodes path command blobs", () => {
     const dv = new DataView(new ArrayBuffer(1 + 8 + 1 + 8 + 1));
     dv.setUint8(0, 1);
