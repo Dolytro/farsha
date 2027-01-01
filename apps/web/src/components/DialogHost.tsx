@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { useEditor } from "../store";
 
 // Dialogs that are only needed once in a while load their code when they are first opened, which keeps the first download small.
@@ -10,8 +10,14 @@ const PreferencesDialog = lazy(() => import("./PreferencesDialog").then((m) => (
 const ShortcutsDialog = lazy(() => import("./ShortcutsDialog").then((m) => ({ default: m.ShortcutsDialog })));
 const BatchRenameDialog = lazy(() => import("./BatchRenameDialog").then((m) => ({ default: m.BatchRenameDialog })));
 
-/** Mounts each of those dialogs only while it is open. */
+const loaders = [() => import("./Presenter"), () => import("./VersionHistory"), () => import("./VariablesDialog"), () => import("./ExportDialog"), () => import("./PreferencesDialog"), () => import("./ShortcutsDialog"), () => import("./BatchRenameDialog")];
+
+/** Mounts each of those dialogs only while it is open. Once the editor is idle their code is fetched anyway, so it is in the offline cache too. */
 export function DialogHost() {
+  useEffect(() => {
+    const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 3000));
+    idle(() => loaders.forEach((load) => void load().catch(() => {})));
+  }, []);
   const presenting = useEditor((s) => s.presenting);
   const versions = useEditor((s) => s.versionsOpen);
   const variables = useEditor((s) => s.variablesOpen);
