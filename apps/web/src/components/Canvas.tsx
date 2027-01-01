@@ -130,6 +130,8 @@ export function Canvas() {
   const [editing, setEditing] = useState<string | null>(null);
   // Figma: leaving the editor with no words in the text removes the layer
   const wasEditing = useRef<string | null>(null);
+  // the text layer the Text tool just made: leaving it empty takes it back out of the history too, so Undo does not bring an empty layer back
+  const freshText = useRef<string | null>(null);
   useEffect(() => {
     const prev = wasEditing.current;
     wasEditing.current = editing;
@@ -138,7 +140,11 @@ export function Canvas() {
       const n = st.doc.getNode(prev);
       if (n?.type === "TEXT" && n.characters.trim() === "") {
         st.doc.stopCapturing();
-        st.doc.deleteNode(prev);
+        if (freshText.current === prev) {
+          for (let i = 0; i < 50 && st.doc.hasNode(prev) && st.doc.canUndo(); i++) st.doc.undo();
+          if (st.doc.hasNode(prev)) st.doc.deleteNode(prev);
+        } else st.doc.deleteNode(prev);
+        freshText.current = null;
         st.doc.stopCapturing();
         if (st.selection.includes(prev)) st.select(st.selection.filter((id) => id !== prev));
       }
@@ -482,6 +488,7 @@ export function Canvas() {
         ...(tool === "line" || tool === "arrow" ? { height: 0 } : {}),
       }, tool === "section" || tool === "slice" ? null : loadDefaults()),
     });
+    if (tool === "text") freshText.current = id;
     drag.current = tool === "line" || tool === "arrow" ? { kind: "line", id, wx: w.x, wy: w.y, px: pb.x, py: pb.y, arrow: tool === "arrow" } : { kind: "draw", id, wx: w.x, wy: w.y, px: pb.x, py: pb.y };
     select([id]);
   };
