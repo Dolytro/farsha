@@ -1,4 +1,4 @@
-import { paintColor, type DesignNode, type Paint } from "@farsha/types";
+import { paintColor, shownPaints, type DesignNode, type Paint } from "@farsha/types";
 
 type ChildrenOf = (id: string) => DesignNode[];
 
@@ -30,7 +30,7 @@ type ColourPaint = Exclude<Paint, { type: "IMAGE" }>;
 
 /** The top fill that is a colour or a gradient (pictures are not drawn here). */
 function solidOf(node: DesignNode): ColourPaint | undefined {
-  return "fills" in node ? [...(node.fills ?? [])].reverse().find((f): f is ColourPaint => f.type !== "IMAGE") : undefined;
+  return "fills" in node ? [...shownPaints(node.fills)].reverse().find((f): f is ColourPaint => f.type !== "IMAGE") : undefined;
 }
 
 class Namer {
@@ -54,7 +54,7 @@ function emit(node: DesignNode, children: ChildrenOf, parent: { name: string; st
     L(`let ${v} = UILabel()`);
     L(`${v}.text = ${swiftString(node.characters)}`);
     L(`${v}.font = UIFont(name: ${swiftString(node.fontFamily)}, size: ${r2(node.fontSize)}) ?? .systemFont(ofSize: ${r2(node.fontSize)}, weight: .${weightName(node.fontWeight)})`);
-    const fill = node.fills[0];
+    const fill = shownPaints(node.fills)[0];
     if (fill && fill.type === "SOLID") L(`${v}.textColor = ${uiColor(fill.color, fill.opacity)}`);
     L(`${v}.textAlignment = .${node.textAlign === "CENTER" ? "center" : node.textAlign === "RIGHT" ? "right" : node.textAlign === "JUSTIFIED" ? "justified" : "left"}`);
     L(`${v}.numberOfLines = ${node.maxLines && node.maxLines > 0 ? node.maxLines : node.characters.includes("\n") || (node.textAutoResize ?? "WIDTH_AND_HEIGHT") !== "WIDTH_AND_HEIGHT" ? 0 : 1}`);
@@ -98,7 +98,7 @@ function emit(node: DesignNode, children: ChildrenOf, parent: { name: string; st
     const radius = node.type === "ELLIPSE" ? Math.min(node.width, node.height) / 2 : radii ? Math.max(...radii) : "cornerRadius" in node ? node.cornerRadius : 0;
     if (radius > 0) L(`${v}.layer.cornerRadius = ${r2(radius)}`);
     if (node.type === "FRAME" && node.clipsContent) L(`${v}.clipsToBounds = true`);
-    const stroke = "strokes" in node ? node.strokes?.[0] : undefined;
+    const stroke = "strokes" in node ? shownPaints(node.strokes)[0] : undefined;
     if (stroke && "strokeWidth" in node && node.strokeWidth) {
       L(`${v}.layer.borderWidth = ${r2(node.strokeWidth)}`);
       L(`${v}.layer.borderColor = ${uiColor(paintColor(stroke), stroke.opacity)}.cgColor`);

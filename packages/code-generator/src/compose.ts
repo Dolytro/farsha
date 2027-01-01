@@ -1,4 +1,4 @@
-import { paintColor, type DesignNode, type Paint } from "@farsha/types";
+import { paintColor, shownPaints, type DesignNode, type Paint } from "@farsha/types";
 
 type ChildrenOf = (id: string) => DesignNode[];
 type Layout = "HORIZONTAL" | "VERTICAL";
@@ -51,7 +51,7 @@ function shapeOf(node: DesignNode): string {
 }
 
 function topFill(node: DesignNode): Paint | undefined {
-  return "fills" in node ? [...(node.fills ?? [])].reverse().find((f) => composePaint(f, node) !== null) : undefined;
+  return "fills" in node ? [...shownPaints(node.fills)].reverse().find((f) => composePaint(f, node) !== null) : undefined;
 }
 
 interface Ctx {
@@ -96,7 +96,7 @@ function view(node: DesignNode, children: ChildrenOf, ctx: Ctx, depth: number): 
     start();
     const boxed = (node.textAutoResize ?? "WIDTH_AND_HEIGHT") !== "WIDTH_AND_HEIGHT";
     size(boxed ? node.width : null, node.textAutoResize === "NONE" ? node.height : null);
-    const fill = node.fills[0];
+    const fill = shownPaints(node.fills)[0];
     const args = [`text = ${kotlinString(node.characters)}`];
     if (fill && fill.type === "SOLID") args.push(`color = ${composeColor(fill.color, fill.opacity)}`);
     args.push(`fontSize = ${r2(node.fontSize)}.sp`, `fontWeight = FontWeight.${weightName(node.fontWeight)}`);
@@ -122,7 +122,7 @@ function view(node: DesignNode, children: ChildrenOf, ctx: Ctx, depth: number): 
   const shape = shapeOf(node);
   const fill = topFill(node);
   const paint = fill ? composePaint(fill, node) : null;
-  const stroke = "strokes" in node ? node.strokes?.[0] : undefined;
+  const stroke = "strokes" in node ? shownPaints(node.strokes)[0] : undefined;
   const hasKids = node.type === "FRAME" && kids.length > 0;
 
   start();

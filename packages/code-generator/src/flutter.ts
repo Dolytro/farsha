@@ -1,4 +1,4 @@
-import { paintColor, type DesignNode, type Paint } from "@farsha/types";
+import { paintColor, shownPaints, type DesignNode, type Paint } from "@farsha/types";
 
 type ChildrenOf = (id: string) => DesignNode[];
 type Layout = "HORIZONTAL" | "VERTICAL";
@@ -62,7 +62,7 @@ function widget(node: DesignNode, children: ChildrenOf, ctx: Ctx, depth: number)
   let out: string;
 
   if (node.type === "TEXT") {
-    const fill = node.fills[0];
+    const fill = shownPaints(node.fills)[0];
     const style = [];
     if (fill && fill.type === "SOLID") style.push(`color: ${flutterColor(fill.color, fill.opacity)}`);
     style.push(`fontFamily: ${dartString(node.fontFamily.split(",")[0]!.replace(/["']/g, "").trim())}`, `fontSize: ${r2(node.fontSize)}`, `fontWeight: ${weightOf(node.fontWeight)}`);
@@ -80,9 +80,9 @@ function widget(node: DesignNode, children: ChildrenOf, ctx: Ctx, depth: number)
     const note = node.type === "VECTOR" ? "Vector: export the layer as SVG and load it with flutter_svg" : "Image: add the picture to assets and use Image.asset";
     out = `// ${note}\n${pad}SizedBox(width: ${r2(node.width)}, height: ${r2(node.height)}, child: const Placeholder())`;
   } else {
-    const fill = "fills" in node ? [...(node.fills ?? [])].reverse().find((f) => flutterPaint(f) !== null) : undefined;
+    const fill = "fills" in node ? [...shownPaints(node.fills)].reverse().find((f) => flutterPaint(f) !== null) : undefined;
     const paint = fill ? flutterPaint(fill) : null;
-    const stroke = "strokes" in node ? node.strokes?.[0] : undefined;
+    const stroke = "strokes" in node ? shownPaints(node.strokes)[0] : undefined;
     const deco: string[] = [];
     if (paint) deco.push(paint.gradient ? `gradient: ${paint.code}` : `color: ${paint.code}`);
     const radius = radiusOf(node);

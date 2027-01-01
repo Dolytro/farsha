@@ -1,4 +1,4 @@
-import { paintColor, type DesignNode, type Paint } from "@farsha/types";
+import { paintColor, shownPaints, type DesignNode, type Paint } from "@farsha/types";
 
 type ChildrenOf = (id: string) => DesignNode[];
 type Layout = "HORIZONTAL" | "VERTICAL";
@@ -53,7 +53,7 @@ function shapeOf(node: DesignNode): string {
 
 /** The visible top fill, since SwiftUI paints one style per shape. */
 function topFill(node: DesignNode): Paint | undefined {
-  return "fills" in node ? [...(node.fills ?? [])].reverse().find((f) => swiftPaint(f, node) !== null) : undefined;
+  return "fills" in node ? [...shownPaints(node.fills)].reverse().find((f) => swiftPaint(f, node) !== null) : undefined;
 }
 
 function effectModifiers(node: DesignNode): string[] {
@@ -67,7 +67,7 @@ function effectModifiers(node: DesignNode): string[] {
 }
 
 function strokeOverlay(node: DesignNode, shape: string): string | null {
-  const stroke = "strokes" in node ? node.strokes?.[0] : undefined;
+  const stroke = "strokes" in node ? shownPaints(node.strokes)[0] : undefined;
   if (!stroke || !("strokeWidth" in node) || !node.strokeWidth) return null;
   const color = swiftColor(paintColor(stroke), stroke.opacity);
   const dash = node.strokeDash?.some((v) => v > 0) ? `, dash: [${node.strokeDash.map(r2).join(", ")}]` : "";
@@ -110,7 +110,7 @@ function view(node: DesignNode, children: ChildrenOf, ctx: Ctx, depth: number): 
   };
 
   if (node.type === "TEXT") {
-    const fill = node.fills[0];
+    const fill = shownPaints(node.fills)[0];
     mods.push(`.font(.custom(${swiftString(node.fontFamily)}, size: ${r2(node.fontSize)}))`, `.fontWeight(.${weightName(node.fontWeight)})`);
     if (node.italic) mods.push(".italic()");
     if (node.textDecoration === "UNDERLINE") mods.push(".underline()");

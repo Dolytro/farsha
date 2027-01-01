@@ -1,5 +1,5 @@
 import type { DesignDoc } from "@farsha/design-core";
-import type { DesignNode, Paint } from "@farsha/types";
+import { shownPaints, type DesignNode, type Paint } from "@farsha/types";
 
 export interface UsedColor {
   color: string;
@@ -23,10 +23,13 @@ const layersIn = (doc: DesignDoc, ids: string[]): DesignNode[] => {
   return out;
 };
 
-const paintsOf = (n: DesignNode, key: "fills" | "strokes"): Paint[] => {
+const allPaintsOf = (n: DesignNode, key: "fills" | "strokes"): Paint[] => {
   const value = (n as unknown as Record<string, unknown>)[key];
   return Array.isArray(value) ? (value as Paint[]) : [];
 };
+
+/** Hidden paints (the eye in the Design panel) are not counted. */
+const paintsOf = (n: DesignNode, key: "fills" | "strokes"): Paint[] => shownPaints(allPaintsOf(n, key));
 
 /** Figma's "Selection colors": every solid colour used by the fills and strokes of the selection and what is inside it, most used first. */
 export function selectionColors(doc: DesignDoc, ids: string[]): UsedColor[] {
@@ -52,7 +55,7 @@ export function replaceSelectionColor(doc: DesignDoc, ids: string[], from: strin
   doc.stopCapturing();
   for (const n of layersIn(doc, ids)) {
     for (const key of ["fills", "strokes"] as const) {
-      const paints = paintsOf(n, key);
+      const paints = allPaintsOf(n, key);
       if (!paints.some((p) => p.type === "SOLID" && !p.variableId && p.color.toLowerCase() === source)) continue;
       doc.setStyle(n.id, { [key]: paints.map((p) => (p.type === "SOLID" && !p.variableId && p.color.toLowerCase() === source ? ((changed++, { ...p, color: target }) as Paint) : p)) });
     }

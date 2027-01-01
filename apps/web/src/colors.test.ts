@@ -53,3 +53,15 @@ describe("replaceSelectionColor", () => {
     expect(replaceSelectionColor(doc, [frame], "#ff0000", "#f00")).toBe(0);
   });
 });
+
+describe("hidden paints", () => {
+  it("are not counted in the selection colours, and a replace keeps them", () => {
+    const { doc, a } = setup();
+    doc.setStyle(a, { fills: [{ type: "SOLID", color: "#00ff00", opacity: 1, visible: false }, ...solid("#ff0000")] });
+    expect(selectionColors(doc, [a])).toEqual([{ color: "#000000", count: 1 }, { color: "#ff0000", count: 1 }]);
+    replaceSelectionColor(doc, [a], "#ff0000", "#0000ff");
+    const fills = (doc.getNode(a) as { fills: { color: string; visible?: boolean }[] }).fills;
+    expect(fills.map((f) => f.color)).toEqual(["#00ff00", "#0000ff"]);
+    expect(fills[0]!.visible).toBe(false);
+  });
+});

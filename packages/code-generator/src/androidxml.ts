@@ -1,4 +1,4 @@
-import { paintColor, type DesignNode, type Paint } from "@farsha/types";
+import { paintColor, shownPaints, type DesignNode, type Paint } from "@farsha/types";
 
 type ChildrenOf = (id: string) => DesignNode[];
 type ColourPaint = Exclude<Paint, { type: "IMAGE" }>;
@@ -17,7 +17,7 @@ export function androidColor(hex: string, opacity = 1): string {
 }
 
 function topFill(node: DesignNode): ColourPaint | undefined {
-  return "fills" in node ? [...(node.fills ?? [])].reverse().find((f): f is ColourPaint => f.type !== "IMAGE") : undefined;
+  return "fills" in node ? [...shownPaints(node.fills)].reverse().find((f): f is ColourPaint => f.type !== "IMAGE") : undefined;
 }
 
 /** The angle Android's gradient understands: a multiple of 45 degrees, 0 = left to right, 90 = bottom to top. */
@@ -35,7 +35,7 @@ interface Drawable {
 /** The `<shape>` drawable of a layer, or null when it has no fill, border or rounded corner to draw. */
 function shapeDrawable(node: DesignNode, name: string): Drawable | null {
   const fill = topFill(node);
-  const stroke = "strokes" in node ? node.strokes?.[0] : undefined;
+  const stroke = "strokes" in node ? shownPaints(node.strokes)[0] : undefined;
   const radii = "cornerRadii" in node && node.cornerRadii?.length === 4 && node.cornerRadii.some((r) => r > 0) ? node.cornerRadii : null;
   const radius = "cornerRadius" in node ? node.cornerRadius : 0;
   const hasStroke = !!stroke && "strokeWidth" in node && !!node.strokeWidth;
@@ -121,7 +121,7 @@ function element(node: DesignNode, children: ChildrenOf, ctx: Ctx, namer: Namer,
     if (fillW && ctx.linear?.horizontal) attrs.push('android:layout_weight="1"');
     margins();
     attrs.push(`android:text="${xmlAttr(node.characters)}"`, `android:textSize="${r2(node.fontSize)}sp"`, `android:fontFamily="${xmlAttr(node.fontFamily.split(",")[0]!.replace(/['"]/g, "").trim().toLowerCase().replace(/\s+/g, "-"))}"`);
-    const fill = node.fills[0];
+    const fill = shownPaints(node.fills)[0];
     if (fill && fill.type === "SOLID") attrs.push(`android:textColor="${androidColor(fill.color, fill.opacity)}"`);
     const styles = [WEIGHT_STYLE(node.fontWeight), node.italic ? "italic" : undefined].filter(Boolean);
     if (styles.length) attrs.push(`android:textStyle="${styles.join("|")}"`);

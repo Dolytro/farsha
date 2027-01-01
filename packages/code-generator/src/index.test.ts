@@ -785,6 +785,21 @@ describe("hidden fills and strokes in code", () => {
   });
 });
 
+describe("hidden fills and strokes in the mobile code tabs", () => {
+  const node = (extra: Record<string, unknown>) => ({ id: "n", type: "RECTANGLE", name: "Box", x: 0, y: 0, width: 10, height: 10, rotation: 0, opacity: 1, visible: true, locked: false, parentId: "p", orderKey: "a", cornerRadius: 0, strokeWidth: 2, strokeAlign: "INSIDE", fills: [], strokes: [], ...extra }) as never;
+  const red = { type: "SOLID", color: "#ff0000", opacity: 1 };
+  const hidden = { ...red, visible: false };
+  for (const language of ["swiftui", "uikit", "compose", "androidxml", "flutter"] as const) {
+    it(`${language} skips a hidden fill and stroke but keeps a shown one`, () => {
+      const shown = generateCode(node({ fills: [red], strokes: [red] }), () => [], language).toLowerCase();
+      const none = generateCode(node({ fills: [hidden], strokes: [hidden] }), () => [], language).toLowerCase();
+      expect(shown).toMatch(/ff0000|1\.0, green: 0|red: 1|#f00|255/);
+      expect(none).not.toMatch(/ff0000|red: 1|#f00/);
+      expect(none.length).toBeLessThan(shown.length);
+    });
+  }
+});
+
 describe("lists in code", () => {
   const make = (textList: "BULLET" | "NUMBER" | undefined) => {
     const doc = new DesignDoc();
