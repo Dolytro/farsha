@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Canvas } from "./components/Canvas";
+import { DialogHost } from "./components/DialogHost";
 import { Rulers } from "./components/Rulers";
 import { PanelResizers } from "./components/PanelResizers";
 import { installFieldArrows, installFieldExpressions, installFieldScrub } from "./field-scrub";
@@ -21,15 +22,8 @@ import { looksLikeSvg } from "./svg-import";
 import { afterDuplicate, duplicateOffset } from "./duplicate-offset";
 import { armPasteMode, copyNodes, duplicateNodes, copyProperties, parseClip, pasteNodes, pasteProperties, pasteOver, pasteClips, pasteReplace, pasteSvg, pasteTarget, pasteText, pasteColor, pastedColor, selectAllIn, takePasteMode, topLevelOf } from "./clipboard";
 import { CommandPalette } from "./components/CommandPalette";
-import { Presenter } from "./components/Presenter";
-import { VersionHistory } from "./components/VersionHistory";
-import { VariablesDialog } from "./components/VariablesDialog";
-import { ExportDialog } from "./components/ExportDialog";
 import { FindBar } from "./components/FindBar";
 import { CommentPopover } from "./components/CommentPopover";
-import { PreferencesDialog } from "./components/PreferencesDialog";
-import { ShortcutsDialog } from "./components/ShortcutsDialog";
-import { BatchRenameDialog } from "./components/BatchRenameDialog";
 import { saveVersion } from "./versions";
 import { startFrame } from "./prototype";
 import { buildCommands } from "./commands";
@@ -666,14 +660,8 @@ export function App() {
       <ShareDialog />
       <ContextMenu />
       <CommandPalette />
-      <Presenter />
-      <VersionHistory />
-      <VariablesDialog />
-      <ExportDialog />
       <FindBar />
-      <PreferencesDialog />
-      <ShortcutsDialog />
-      <BatchRenameDialog />
+      <DialogHost />
     </div>
   );
 }
