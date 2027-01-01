@@ -270,6 +270,31 @@ describe("convertMessage (synthetic scenes)", () => {
     expect(r!.props).toMatchObject({ strokeAlign: "OUTSIDE", strokeCap: "ROUND", strokeJoin: "BEVEL", strokeDash: [4, 2], cornerRadii: [8, 0, 16, 0], blendMode: "MULTIPLY" });
   });
 
+  it("turns Figma auto layout into Farsha auto layout", () => {
+    const [f] = convertMessage(
+      scene([
+        {
+          ...at([0, 1], "!"),
+          guid: g(1, 12),
+          type: "FRAME",
+          size: { x: 200, y: 60 },
+          transform: id,
+          stackMode: "HORIZONTAL",
+          stackSpacing: 12,
+          stackHorizontalPadding: 16,
+          stackVerticalPadding: 8,
+          stackPrimaryAlignItems: "SPACE_BETWEEN",
+          stackCounterAlignItems: "CENTER",
+          stackPrimarySizing: "FIXED",
+          stackCounterSizing: "RESIZE_TO_FIT",
+        },
+        { ...at([1, 12], "!"), guid: g(1, 13), type: "FRAME", size: { x: 10, y: 10 }, transform: id, stackMode: "NONE" },
+      ]),
+    );
+    expect(f!.props).toMatchObject({ layoutMode: "HORIZONTAL", itemSpacing: 12, paddingLeft: 16, paddingRight: 16, paddingTop: 8, paddingBottom: 8, primaryAxisAlign: "SPACE_BETWEEN", counterAxisAlign: "CENTER", primarySizing: "FIXED", counterSizing: "HUG" });
+    expect(f!.children[0]!.props.layoutMode).toBeUndefined();
+  });
+
   it("decodes path command blobs", () => {
     const dv = new DataView(new ArrayBuffer(1 + 8 + 1 + 8 + 1));
     dv.setUint8(0, 1);
