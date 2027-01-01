@@ -55,6 +55,11 @@ interface FigNode {
   effects?: FigEffect[];
   strokePaints?: FigPaint[];
   strokeWeight?: number;
+  strokeAlign?: string;
+  strokeCap?: string;
+  strokeJoin?: string;
+  dashPattern?: number[];
+  blendMode?: string;
   cornerRadius?: number;
   rectangleTopLeftCornerRadius?: number;
   rectangleTopRightCornerRadius?: number;
@@ -251,6 +256,28 @@ interface Blobs {
   [i: number]: Uint8Array | undefined;
 }
 
+/** The four corner radii (top left, top right, bottom right, bottom left) when they differ, else null. */
+export function cornerRadii(n: FigNode): [number, number, number, number] | null {
+  const r: [number, number, number, number] = [n.rectangleTopLeftCornerRadius, n.rectangleTopRightCornerRadius, n.rectangleBottomRightCornerRadius, n.rectangleBottomLeftCornerRadius].map((v) => round(Math.max(0, v ?? n.cornerRadius ?? 0))) as [number, number, number, number];
+  return r.every((v) => v === r[0]) ? null : r;
+}
+
+const ALIGN: Record<string, string> = { INSIDE: "INSIDE", CENTER: "CENTER", OUTSIDE: "OUTSIDE" };
+const CAP: Record<string, string> = { NONE: "NONE", ROUND: "ROUND", SQUARE: "SQUARE" };
+const JOIN: Record<string, string> = { MITER: "MITER", BEVEL: "BEVEL", ROUND: "ROUND" };
+const BLEND = new Set(["DARKEN", "MULTIPLY", "COLOR_BURN", "LIGHTEN", "SCREEN", "COLOR_DODGE", "OVERLAY", "SOFT_LIGHT", "HARD_LIGHT", "DIFFERENCE", "EXCLUSION", "HUE", "SATURATION", "COLOR", "LUMINOSITY"]);
+
+/** Stroke position, dash, caps and joins of a Figma layer, in Farsha's names (only what differs from the defaults). */
+export function strokeLook(n: FigNode): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (n.strokeAlign && ALIGN[n.strokeAlign]) out.strokeAlign = ALIGN[n.strokeAlign];
+  const dash = (n.dashPattern ?? []).filter((v) => Number.isFinite(v) && v >= 0);
+  if (dash.length) out.strokeDash = [round(dash[0]!), round(dash[1] ?? dash[0]!)];
+  if (n.strokeCap && CAP[n.strokeCap]) out.strokeCap = CAP[n.strokeCap];
+  if (n.strokeJoin && JOIN[n.strokeJoin]) out.strokeJoin = JOIN[n.strokeJoin];
+  return out;
+}
+
 function cornerRadius(n: FigNode): number {
   if (typeof n.cornerRadius === "number") return n.cornerRadius;
   return Math.max(n.rectangleTopLeftCornerRadius ?? 0, n.rectangleTopRightCornerRadius ?? 0, n.rectangleBottomLeftCornerRadius ?? 0, n.rectangleBottomRightCornerRadius ?? 0);
@@ -263,19 +290,20 @@ function convertNode(n: FigNode, kids: Map<string, FigNode[]>, blobs: Blobs): Cl
   const flatFills = paints(n.fillPaints) as Solid[];
   const strokes = paints(n.strokePaints) as Solid[];
   const fx = effectsOf(n.effects);
-  const base = { name: n.name ?? n.type, ...g, opacity: n.opacity ?? 1, ...(fx.length ? { effects: fx } : {}) };
-  const paint = { fills, strokes, strokeWidth: n.strokeWeight ?? 1 };
+  const base = { name: n.name ?? n.type, ...g, opacity: n.opacity ?? 1, ...(fx.length ? { effects: fx } : {}), ...(n.blendMode && BLEND.has(n.blendMode) ? { blendMode: n.blendMode } : {}) };
+  const paint = { fills, strokes, strokeWidth: n.strokeWeight ?? 1, ...(strokes.length ? strokeLook(n) : {}) };
+  const radii = cornerRadii(n);
   const children = () => (kids.get(key(n.guid)) ?? []).map((c) => convertNode(c, kids, blobs)).filter((c): c is ClipNode => c !== null);
 
   if (CONTAINERS.has(n.type)) {
-    return { type: "FRAME", props: { ...base, ...paint, cornerRadius: cornerRadius(n), clipsContent: !n.frameMaskDisabled }, children: children() };
+    return { type: "FRAME", props: { ...base, ...paint, cornerRadius: cornerRadius(n), ...(radii ? { cornerRadii: radii } : {}), clipsContent: !n.frameMaskDisabled }, children: children() };
   }
   switch (n.type) {
     case "GROUP":
       return { type: "GROUP", props: { ...base }, children: children() };
     case "RECTANGLE":
     case "ROUNDED_RECTANGLE":
-      return { type: "RECTANGLE", props: { ...base, ...paint, cornerRadius: cornerRadius(n) }, children: [] };
+      return { type: "RECTANGLE", props: { ...base, ...paint, cornerRadius: cornerRadius(n), ...(radii ? { cornerRadii: radii } : {}) }, children: [] };
     case "ELLIPSE":
       return { type: "ELLIPSE", props: { ...base, ...paint }, children: [] };
     case "TEXT": {
