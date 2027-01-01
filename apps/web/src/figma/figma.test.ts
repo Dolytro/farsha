@@ -295,6 +295,15 @@ describe("convertMessage (synthetic scenes)", () => {
     expect(f!.children[0]!.props.layoutMode).toBeUndefined();
   });
 
+  it("keeps text resizing, vertical alignment, case and decoration", () => {
+    const [t] = convertMessage(
+      scene([
+        { ...at([0, 1], "!"), guid: g(1, 14), type: "TEXT", size: { x: 120, y: 80 }, transform: id, textData: { characters: "Hi there" }, fontSize: 14, textAutoResize: "NONE", textAlignVertical: "CENTER", textCase: "UPPER", textDecoration: "UNDERLINE", paragraphSpacing: 6 },
+      ]),
+    );
+    expect(t!.props).toMatchObject({ textAutoResize: "NONE", textVerticalAlign: "CENTER", textCase: "UPPER", textDecoration: "UNDERLINE", paragraphSpacing: 6, width: 120, height: 80 });
+  });
+
   it("decodes path command blobs", () => {
     const dv = new DataView(new ArrayBuffer(1 + 8 + 1 + 8 + 1));
     dv.setUint8(0, 1);

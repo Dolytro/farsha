@@ -86,6 +86,11 @@ interface FigNode {
   fontSize?: number;
   fontName?: { family?: string; style?: string };
   textAlignHorizontal?: string;
+  textAlignVertical?: string;
+  textAutoResize?: string;
+  textCase?: string;
+  textDecoration?: string;
+  paragraphSpacing?: number;
   lineHeight?: { value: number; units: string };
   letterSpacing?: { value: number; units: string };
   fillGeometry?: { commandsBlob: number }[];
@@ -353,9 +358,17 @@ function convertNode(n: FigNode, kids: Map<string, FigNode[]>, blobs: Blobs): Cl
       const ls = n.letterSpacing;
       const letterSpacing = ls?.units === "PIXELS" ? ls.value : ls?.units === "PERCENT" ? (ls.value / 100) * size : 0;
       const align = n.textAlignHorizontal === "CENTER" ? "CENTER" : n.textAlignHorizontal === "RIGHT" ? "RIGHT" : "LEFT";
+      const resize = n.textAutoResize === "NONE" ? "NONE" : n.textAutoResize === "HEIGHT" ? "HEIGHT" : n.textAutoResize === "WIDTH_AND_HEIGHT" ? "WIDTH_AND_HEIGHT" : undefined;
+      const look = {
+        ...(resize ? { textAutoResize: resize } : {}),
+        ...(n.textAlignVertical === "CENTER" || n.textAlignVertical === "BOTTOM" ? { textVerticalAlign: n.textAlignVertical } : {}),
+        ...(n.textCase === "UPPER" || n.textCase === "LOWER" || n.textCase === "TITLE" || n.textCase === "SMALL_CAPS" ? { textCase: n.textCase } : {}),
+        ...(n.textDecoration === "UNDERLINE" || n.textDecoration === "STRIKETHROUGH" ? { textDecoration: n.textDecoration } : {}),
+        ...(n.paragraphSpacing && n.paragraphSpacing > 0 ? { paragraphSpacing: round(n.paragraphSpacing) } : {}),
+      };
       return {
         type: "TEXT",
-        props: { ...base, name: n.name ?? characters.slice(0, 40), characters, fontSize: size, fontFamily: n.fontName?.family ?? "Inter", fontWeight: weightFromStyle(n.fontName?.style), lineHeight, letterSpacing, textAlign: align, fills },
+        props: { ...base, ...look, name: n.name ?? characters.slice(0, 40), characters, fontSize: size, fontFamily: n.fontName?.family ?? "Inter", fontWeight: weightFromStyle(n.fontName?.style), lineHeight, letterSpacing, textAlign: align, fills },
         children: [],
       };
     }
