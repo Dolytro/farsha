@@ -132,6 +132,8 @@ export function StrokeSection({ doc, node }: { doc: DesignDoc; node: DesignNode 
                 type="number"
                 min={0}
                 max={100}
+                title="Stroke opacity (%)"
+                aria-label="Stroke opacity (%)"
                 value={Math.round(stroke.opacity * 100)}
                 onChange={(e) => replace({ ...stroke, opacity: Math.min(1, Math.max(0, Number(e.target.value) / 100)) })}
               />
@@ -402,6 +404,8 @@ export function EffectsSection({ doc, node }: { doc: DesignDoc; node: DesignNode
                   type="number"
                   min={0}
                   max={100}
+                  title="Effect opacity (%)"
+                  aria-label="Effect opacity (%)"
                   value={Math.round(e.opacity * 100)}
                   onChange={(ev) => patch(i, { opacity: Math.min(1, Math.max(0, Number(ev.target.value) / 100)) })}
                 />
