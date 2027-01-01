@@ -1,5 +1,5 @@
 import type { DesignDoc } from "@farsha/design-core";
-import { cssBlendMode, paintColor, type Box, type DesignNode, type Paint } from "@farsha/types";
+import { cssBlendMode, isolatesBlend, paintColor, type Box, type DesignNode, type Paint } from "@farsha/types";
 import { textFill, textFills, textStroke, effectsFilter, isDrawnVector, letterSpacingAttr, shapeGeometry, shapeMarkup, textBaseline, vectorMarkerDefs, vectorPaintAttrs } from "./appearance";
 import { unionBox } from "./measure";
 import { maskMarkup } from "./mask";
@@ -62,7 +62,7 @@ function render(doc: DesignDoc, n: DesignNode, clipIds: string[]): string {
 function renderBody(doc: DesignDoc, n: DesignNode, clipIds: string[]): string {
   const transform = nodeTransform(n);
   const blend = cssBlendMode(n.blendMode);
-  const opacity = (n.opacity !== 1 ? ` opacity="${num(n.opacity)}"` : "") + (blend ? ` style="mix-blend-mode:${blend}"` : "");
+  const opacity = (n.opacity !== 1 ? ` opacity="${num(n.opacity)}"` : "") + (blend ? ` style="mix-blend-mode:${blend}"` : isolatesBlend(n) ? ' style="isolation:isolate"' : "");
   const fill = paint(n, "fills");
   const fillAttrs = fill ? ` fill="${esc(paintColor(fill))}"${fill.opacity !== 1 ? ` fill-opacity="${num(fill.opacity)}"` : ""}` : ' fill="none"';
   const kids = renderList(doc, doc.paintOrder(n.id), clipIds);

@@ -1,4 +1,4 @@
-import { cssBlendMode, paintColor, shownPaints, type DesignNode, type Paint } from "@farsha/types";
+import { cssBlendMode, isolatesBlend, paintColor, shownPaints, type DesignNode, type Paint } from "@farsha/types";
 import { generateAndroidXml } from "./androidxml";
 import { generateCompose } from "./compose";
 import { generateFlutter } from "./flutter";
@@ -131,6 +131,7 @@ function plainDeclarations(node: DesignNode, opts: { absolute?: boolean; hasChil
   if (node.opacity !== 1) d.push(["opacity", String(Math.round(node.opacity * 100) / 100)]);
   const blendMode = cssBlendMode(node.blendMode);
   if (blendMode) d.push(["mix-blend-mode", blendMode]);
+  else if (isolatesBlend(node)) d.push(["isolation", "isolate"]);
 
   const fx = (node.effects ?? []).filter((e) => e.visible);
   const shadows = fx.flatMap((e) => ("radius" in e || e.type === "NOISE" || e.type === "TEXTURE" ? [] : [`${e.type === "INNER_SHADOW" ? "inset " : ""}${px(e.x)} ${px(e.y)} ${px(e.blur)}${e.spread ? ` ${px(e.spread)}` : ""} ${toRgba(e.color, e.opacity)}`]));

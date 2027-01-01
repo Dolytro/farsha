@@ -91,6 +91,14 @@ describe("declarations", () => {
     expect(out.match(/position: absolute/g)).toBeNull();
   });
 
+  it("isolates a frame set to Normal, not one that passes through", () => {
+    const frame = { ...defaultsFor("FRAME"), id: "f", parentId: null, orderKey: "a0" };
+    expect(Object.fromEntries(declarations({ ...frame, blendMode: "NORMAL" as const }))["isolation"]).toBe("isolate");
+    expect(Object.fromEntries(declarations({ ...frame, blendMode: "PASS_THROUGH" as const }))["isolation"]).toBeUndefined();
+    const rect = { ...defaultsFor("RECTANGLE"), id: "r", parentId: null, orderKey: "a0", blendMode: "NORMAL" as const };
+    expect(Object.fromEntries(declarations(rect))["isolation"]).toBeUndefined();
+  });
+
   it("writes blend mode", () => {
     const n = { ...defaultsFor("RECTANGLE"), id: "b", parentId: null, orderKey: "a0", blendMode: "MULTIPLY" as const };
     expect(Object.fromEntries(declarations(n))["mix-blend-mode"]).toBe("multiply");

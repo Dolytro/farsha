@@ -1,6 +1,9 @@
 import type { BlendMode } from "@farsha/types";
 
 /** Figma's blend modes in the order its dropdown lists them. */
+/** Groups and frames also list Pass through (their default) first. */
+export const blendModesFor = (type: string): [BlendMode, string][] => (type === "FRAME" || type === "GROUP" ? [["PASS_THROUGH", "Pass through"], ...BLEND_MODES] : BLEND_MODES);
+
 export const BLEND_MODES: [BlendMode, string][] = [
   ["NORMAL", "Normal"],
   ["DARKEN", "Darken"],

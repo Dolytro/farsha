@@ -11,7 +11,7 @@ import { PrototypePanel } from "./PrototypePanel";
 import { VariantsSection } from "./VariantsSection";
 import { ComponentPropsSection } from "./ComponentPropsSection";
 import { ExplicitModeSection } from "./ExplicitModeSection";
-import { BLEND_MODES } from "../blend-modes";
+import { blendModesFor } from "../blend-modes";
 import { LayoutGridSection } from "./LayoutGridSection";
 import { ExportSection } from "./ExportSection";
 import { FillSection } from "./FillSection";
@@ -257,10 +257,10 @@ export function Properties() {
         <Select
           className="field__select field__select--wide"
           title="Blend mode"
-          value={node.blendMode ?? "NORMAL"}
+          value={node.blendMode ?? (node.type === "FRAME" || node.type === "GROUP" ? "PASS_THROUGH" : "NORMAL")}
           onChange={(e) => doc.setStyle(node.id, { blendMode: e.target.value as BlendMode })}
         >
-          {BLEND_MODES.map(([mode, label]) => (
+          {blendModesFor(node.type).map(([mode, label]) => (
             <option key={mode} value={mode}>
               {label}
             </option>

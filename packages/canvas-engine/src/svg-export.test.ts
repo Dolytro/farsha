@@ -50,6 +50,17 @@ describe("exportSvg", () => {
     expect(svg).toContain('stroke-width="4"');
   });
 
+  it("isolates a frame set to Normal and leaves Pass through alone", () => {
+    const { doc, rect } = setup();
+    const frame = doc.createNode("FRAME", { parentId: doc.getNode(rect)!.parentId!, props: { name: "F", x: 0, y: 0, width: 50, height: 50 } });
+    doc.setStyle(frame, { blendMode: "NORMAL" });
+    expect(exportSvg(doc, [frame])!.svg).toContain("isolation:isolate");
+    doc.setStyle(frame, { blendMode: "PASS_THROUGH" });
+    expect(exportSvg(doc, [frame])!.svg).not.toContain("isolation");
+    doc.setStyle(rect, { blendMode: "NORMAL" });
+    expect(exportSvg(doc, [rect])!.svg).not.toContain("isolation");
+  });
+
   it("exports blend modes and ignores unknown ones", () => {
     const { doc, rect } = setup();
     doc.setStyle(rect, { blendMode: "SOFT_LIGHT" });
